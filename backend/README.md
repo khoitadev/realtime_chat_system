@@ -11,6 +11,10 @@ Client → Gateway (HTTP + WebSocket)
            └── Redis (online, adapter, cache)
 ```
 
+## Tài liệu source
+
+Chi tiết từng hàm, nơi gọi, luồng phối hợp giữa microservice: **[docs/SOURCE_GUIDE.md](docs/SOURCE_GUIDE.md)**.
+
 ## Quick Start (lần đầu)
 
 > **Windows:** Đọc [docs/troubleshooting/local-dev-windows.md](docs/troubleshooting/local-dev-windows.md) nếu gặp lỗi — tài liệu gom tất cả case đã xử lý khi setup.

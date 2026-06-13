@@ -2,7 +2,7 @@
 
 > File này ghi lại cuộc trò chuyện Cursor về **frontend** và tích hợp hệ thống.
 > Transcript nguồn: `C:/Users/Lenovo/.cursor/projects/e-workspace-realtime-chat-system/agent-transcripts/c0621eda-b212-481f-bf76-c3f95be0a5cc/c0621eda-b212-481f-bf76-c3f95be0a5cc.jsonl`
-> Cập nhật lần cuối: 2026-06-13T14:00:00.000Z
+> Cập nhật lần cuối: 2026-06-13T17:30:00.000Z
 >
 > **Phạm vi:** frontend + tích hợp. Log chung → `conversation.md` (root). Log backend → `backend/conversation.md`.
 >
@@ -996,5 +996,17 @@ Sửa `chat-input.tsx`: refocus input sau mỗi lần gửi (Enter hoặc nút S
 **Backend:** xem `backend/conversation.md` Turn 32–33 (docker-compose, SonarQube backend).
 
 **Chung:** Husky → `conversation.md` (root) Turn 1.
+
+---
+
+## Turn 20
+
+### User
+
+Tạo file tương tự SOURCE_GUIDE backend cho source frontend.
+
+### Assistant
+
+Tạo `frontend/docs/SOURCE_GUIDE.md`: kiến trúc BFF + WS, cấu trúc thư mục, App Router, Route Handlers `/api/*`, auth/cookies/refresh, services, WebSocket (SocketProvider, useRoomSocket, useGlobalSocketEvents), TanStack Query + message-cache, Zustand stores, components (RoomView, ChatShell), luồng Mermaid, bảng tra cứu; link trong `frontend/README.md`.
 
 ---

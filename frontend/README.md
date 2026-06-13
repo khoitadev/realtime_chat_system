@@ -44,6 +44,8 @@ pnpm dev -- -p 3005
 
 Xem `docs/frontend/phases/` và `docs/frontend/flows/`.
 
+**Hướng dẫn source chi tiết** (hàm, hook, luồng BFF/WS): **[docs/SOURCE_GUIDE.md](docs/SOURCE_GUIDE.md)**.
+
 ## Manual E2E
 
 1. Đăng ký 2 user (alice, bob)

@@ -3,7 +3,7 @@
 > Export từ transcript Cursor (`05d189fa-659a-4a4d-9f82-0f26d6d43d28`).
 > Trong transcript gốc, `[REDACTED]` = các bước tool (đọc/ghi file, shell) không lưu full text.
 > Phiên sau: append theo `.cursor/rules/conversation-log.mdc` (chung / backend / frontend tách file).
-> Log chung → `conversation.md` (root). Cập nhật lần cuối: 2026-06-13T14:30:00.000Z
+> Log chung → `conversation.md` (root). Cập nhật lần cuối: 2026-06-13T17:00:00.000Z
 
 ---
 
@@ -2441,5 +2441,17 @@ Giải thích `backend/docker-compose.yml`: services, profiles, `${VAR:-default}
 ### Assistant
 
 Sửa Sonar patterns backend: `chat.service` (`.at()`, `toReversed()`), nâng `tsconfig.base` ES2023, `auth.service` (`RegExp.exec`, `Number.parseInt`, lookup map TTL), `shutdown.service` (`toReversed`, `readonly handlers`), `chat.gateway` (log catch). Rule `.cursor/rules/sonarqube-typescript.mdc`.
+
+---
+
+## Turn 34
+
+### User
+
+Tạo file chi tiết giải thích source backend: ý nghĩa hàm, nơi gọi, cách hoạt động cùng nhau.
+
+### Assistant
+
+Tạo `backend/docs/SOURCE_GUIDE.md`: kiến trúc 5 service + @pkg/*, bảng hàm AuthService/ChatService/ChatGateway/RedisService/consumers, luồng Mermaid (auth, gửi tin WS, đổi tên phòng, mark read), RabbitMQ/Redis, bảng tra cứu. Thêm link trong `backend/README.md`.
 
 ---

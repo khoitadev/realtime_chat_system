@@ -1,0 +1,33 @@
+{
+  "name": "realtime-chat-system",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "prepare": "husky",
+    "setup": "npx pnpm@9.15.0 -C backend setup",
+    "dev:all": "npx pnpm@9.15.0 -C backend dev:all",
+    "dev:stop": "npx pnpm@9.15.0 -C backend dev:stop",
+    "infra:up": "npx pnpm@9.15.0 -C backend infra:up",
+    "infra:down": "npx pnpm@9.15.0 -C backend infra:down",
+    "prisma:deploy": "npx pnpm@9.15.0 -C backend prisma:deploy",
+    "prisma:generate": "npx pnpm@9.15.0 -C backend prisma:generate",
+    "logs": "npx pnpm@9.15.0 -C backend logs",
+    "dev:frontend": "npx pnpm@9.15.0 -C frontend dev",
+    "build:frontend": "npx pnpm@9.15.0 -C frontend build",
+    "lint": "pnpm run lint:frontend && pnpm run lint:backend",
+    "lint:frontend": "cd frontend && pnpm run lint",
+    "lint:backend": "cd backend && pnpm run lint",
+    "typecheck": "pnpm run typecheck:frontend && pnpm run typecheck:backend",
+    "typecheck:frontend": "cd frontend && pnpm exec tsc --noEmit",
+    "typecheck:backend": "cd backend && pnpm run lint",
+    "test": "node --test scripts/smoke.test.mjs",
+    "verify": "pnpm run lint && pnpm run typecheck && pnpm run test"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2"
+  }
+}

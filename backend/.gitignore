@@ -1,0 +1,12 @@
+node_modules/
+dist/
+apps/*/generated/
+.env
+*.log
+.DS_Store
+coverage/
+.turbo/
+**/tsconfig.tsbuildinfo
+.dev-pids
+logs/
+docs/

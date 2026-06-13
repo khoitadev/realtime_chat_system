@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment (secrets — never commit)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Logs & local dev runtime
+*.log
+logs/
+backend/.dev-pids
+
+# Test / coverage
+coverage/
+
+# Cache
+.turbo/
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Package manager debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE (optional local settings)
+.vscode/
+.idea/
+
+# Vercel
+.vercel
+
+# Cursor
+.cursor/

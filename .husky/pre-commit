@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+
+# Git hooks on Windows often miss Node/pnpm in PATH
+if [ -n "$ProgramFiles" ]; then
+  export PATH="$PATH:$ProgramFiles/nodejs:$APPDATA/npm:$LOCALAPPDATA/pnpm"
+fi
+
+pnpm exec lint-staged

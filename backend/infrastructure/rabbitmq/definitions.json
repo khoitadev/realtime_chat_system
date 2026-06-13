@@ -1,0 +1,127 @@
+{
+  "rabbit_version": "3.13.0",
+  "users": [
+    {
+      "name": "chat",
+      "password_hash": "",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": "administrator"
+    }
+  ],
+  "vhosts": [{ "name": "/" }],
+  "permissions": [
+    {
+      "user": "chat",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "chat.exchange",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "chat.dlx",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "chat.notification.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "chat.dlx",
+        "x-dead-letter-routing-key": "notification.dlq"
+      }
+    },
+    {
+      "name": "chat.analytics.queue",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "chat.dlx",
+        "x-dead-letter-routing-key": "analytics.dlq"
+      }
+    },
+    {
+      "name": "chat.notification.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "chat.analytics.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "chat.exchange",
+      "vhost": "/",
+      "destination": "chat.notification.queue",
+      "destination_type": "queue",
+      "routing_key": "message.created",
+      "arguments": {}
+    },
+    {
+      "source": "chat.exchange",
+      "vhost": "/",
+      "destination": "chat.analytics.queue",
+      "destination_type": "queue",
+      "routing_key": "message.created",
+      "arguments": {}
+    },
+    {
+      "source": "chat.exchange",
+      "vhost": "/",
+      "destination": "chat.analytics.queue",
+      "destination_type": "queue",
+      "routing_key": "message.read",
+      "arguments": {}
+    },
+    {
+      "source": "chat.exchange",
+      "vhost": "/",
+      "destination": "chat.notification.queue",
+      "destination_type": "queue",
+      "routing_key": "notification.push",
+      "arguments": {}
+    },
+    {
+      "source": "chat.dlx",
+      "vhost": "/",
+      "destination": "chat.notification.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "chat.dlx",
+      "vhost": "/",
+      "destination": "chat.analytics.dlq",
+      "destination_type": "queue",
+      "routing_key": "analytics.dlq",
+      "arguments": {}
+    }
+  ]
+}

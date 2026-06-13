@@ -1,0 +1,40 @@
+{
+  "name": "realtime-chat-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r exec tsc --noEmit",
+    "dev:gateway": "pnpm --filter @app/gateway dev",
+    "dev:auth": "pnpm --filter @app/auth-service dev",
+    "dev:chat": "pnpm --filter @app/chat-service dev",
+    "dev:notification": "pnpm --filter @app/notification-service dev",
+    "dev:analytics": "pnpm --filter @app/analytics-service dev",
+    "prisma:auth:migrate": "pnpm --filter @app/auth-service prisma:migrate",
+    "prisma:chat:migrate": "pnpm --filter @app/chat-service prisma:migrate",
+    "prisma:analytics:migrate": "pnpm --filter @app/analytics-service prisma:migrate",
+    "prisma:auth:deploy": "pnpm --filter @app/auth-service prisma:deploy",
+    "prisma:chat:deploy": "pnpm --filter @app/chat-service prisma:deploy",
+    "prisma:analytics:deploy": "pnpm --filter @app/analytics-service prisma:deploy",
+    "prisma:deploy": "pnpm prisma:auth:deploy && pnpm prisma:chat:deploy && pnpm prisma:analytics:deploy",
+    "prisma:generate": "pnpm --filter @app/auth-service prisma:generate && pnpm --filter @app/chat-service prisma:generate && pnpm --filter @app/analytics-service prisma:generate",
+    "docker:infra": "docker compose up -d postgres redis rabbitmq",
+    "docker:up": "docker compose --profile apps up -d",
+    "docker:down": "docker compose down",
+    "setup": "bash scripts/setup.sh",
+    "dev:all": "bash scripts/dev-all.sh",
+    "dev:stop": "bash scripts/dev-stop.sh",
+    "infra:up": "bash scripts/infra-up.sh",
+    "infra:down": "bash scripts/infra-down.sh",
+    "logs": "bash scripts/logs-tail.sh",
+    "logs:gateway": "bash scripts/logs-tail.sh gateway"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "devDependencies": {
+    "dotenv": "^16.4.7",
+    "dotenv-cli": "^8.0.0"
+  }
+}

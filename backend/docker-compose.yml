@@ -1,0 +1,179 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chat-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chat_secret}
+      POSTGRES_DB: postgres
+    ports:
+      # Default 5433 — tránh xung đột PostgreSQL cài sẵn trên Windows (thường chiếm 5432)
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-chat} -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: chat-redis
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    networks:
+      - backend-net
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: chat-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-chat}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-chat_secret}
+    ports:
+      - '${RABBITMQ_PORT:-5672}:5672'
+      - '${RABBITMQ_MGMT_PORT:-15672}:15672'
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - backend-net
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  gateway:
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.gateway
+    container_name: chat-gateway
+    env_file: .env
+    environment:
+      GATEWAY_PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      CHAT_SERVICE_URL: http://chat-service:3002
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+      chat-service:
+        condition: service_started
+    networks:
+      - backend-net
+
+  auth-service:
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.auth-service
+    container_name: chat-auth-service
+    env_file: .env
+    environment:
+      AUTH_SERVICE_PORT: 3001
+      AUTH_DATABASE_URL: postgresql://${POSTGRES_USER:-chat}:${POSTGRES_PASSWORD:-chat_secret}@postgres:5432/auth_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-long-random-string}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+    ports:
+      - '3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  chat-service:
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.chat-service
+    container_name: chat-chat-service
+    env_file: .env
+    environment:
+      CHAT_SERVICE_PORT: 3002
+      CHAT_DATABASE_URL: postgresql://${POSTGRES_USER:-chat}:${POSTGRES_PASSWORD:-chat_secret}@postgres:5432/chat_db
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-long-random-string}
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+    ports:
+      - '3002:3002'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  notification-service:
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.notification-service
+    container_name: chat-notification-service
+    env_file: .env
+    environment:
+      NOTIFICATION_SERVICE_PORT: 3003
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-long-random-string}
+    ports:
+      - '3003:3003'
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  analytics-service:
+    profiles: [apps]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.analytics-service
+    container_name: chat-analytics-service
+    env_file: .env
+    environment:
+      ANALYTICS_SERVICE_PORT: 3004
+      ANALYTICS_DATABASE_URL: postgresql://${POSTGRES_USER:-chat}:${POSTGRES_PASSWORD:-chat_secret}@postgres:5432/analytics_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+    ports:
+      - '3004:3004'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:

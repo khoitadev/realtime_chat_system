@@ -212,6 +212,7 @@ services:
       - caddy_config:/config
     depends_on:
       - gateway
+      - chat-service
     networks:
       - backend-net
 

@@ -101,14 +101,43 @@ docker run --rm \
 
 ## Bước 7 — Frontend Vercel
 
-- [ ] Import GitHub repo, Root Directory = `frontend`
-- [ ] Set env `NEXT_PUBLIC_*`, `GATEWAY_URL`, `CHAT_API_URL`
-- [ ] Deploy → test đăng ký / chat 2 tab
+**Trước đó trên VPS:** Caddyfile phải route `/rooms*` + `/messages*` → `chat-service`, còn lại → `gateway` (đã có trong repo). Sau `git pull`:
+
+```bash
+cd backend
+docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+  --profile apps --profile edge up -d --force-recreate caddy
+```
+
+Smoke chat path (401/403 OK = tới chat-service; 404 HTML Caddy = route sai):
+
+```bash
+curl -sI https://api.khoita.io.vn/rooms | head -5
+curl -sI https://api.khoita.io.vn/health | head -5
+```
+
+### Vercel
+
+- [ ] [vercel.com](https://vercel.com) → Add New Project → Import GitHub repo
+- [ ] **Root Directory** = `frontend` (Edit → chọn `frontend`)
+- [ ] Framework: Next.js; Install/Build mặc định (`pnpm` nếu detect được)
+- [ ] Environment Variables (Production) — cả 5 key:
+
+```env
+NEXT_PUBLIC_GATEWAY_URL=https://api.khoita.io.vn
+NEXT_PUBLIC_CHAT_API_URL=https://api.khoita.io.vn
+NEXT_PUBLIC_WS_URL=https://api.khoita.io.vn
+GATEWAY_URL=https://api.khoita.io.vn
+CHAT_API_URL=https://api.khoita.io.vn
+```
+
+- [ ] Deploy → mở `*.vercel.app`
+- [ ] Đổi `NEXT_PUBLIC_*` sau này → Redeploy (bake vào client)
 
 ---
 
 ## Bước 8 — Smoke test
 
-- [ ] Register 2 user
-- [ ] Tạo room, join, gửi tin realtime
+- [ ] Register 2 user trên URL Vercel
+- [ ] Tạo room, join, gửi tin realtime (2 tab)
 - [ ] Refresh vẫn login (cookie)

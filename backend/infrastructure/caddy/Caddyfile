@@ -1,7 +1,22 @@
-# API host only (root domain stays elsewhere; FE on Vercel later).
+# API host only (root domain stays elsewhere; FE on Vercel).
 # Set API_HOST in .env, e.g. api.khoita.io.vn
+#
+# Path split so Vercel BFF can use the same public host:
+#   CHAT_API_URL → /rooms* /messages* → chat-service
+#   GATEWAY_URL / WS → everything else → gateway
 
 {$API_HOST:localhost} {
 	encode gzip
-	reverse_proxy gateway:3000
+
+	handle /rooms* {
+		reverse_proxy chat-service:3002
+	}
+
+	handle /messages* {
+		reverse_proxy chat-service:3002
+	}
+
+	handle {
+		reverse_proxy gateway:3000
+	}
 }

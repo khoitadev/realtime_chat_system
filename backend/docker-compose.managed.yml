@@ -77,3 +77,5 @@ services:
     depends_on: !reset
       gateway:
         condition: service_started
+      chat-service:
+        condition: service_started

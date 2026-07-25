@@ -100,12 +100,14 @@ Frontend là **Next.js** (BFF cookies + Socket.IO client). Có 2 hướng chính
 - Env trên Vercel (Production):
 
 ```env
-NEXT_PUBLIC_GATEWAY_URL=https://api.yourdomain.com
-NEXT_PUBLIC_CHAT_API_URL=https://api.yourdomain.com
-NEXT_PUBLIC_WS_URL=https://api.yourdomain.com
-GATEWAY_URL=https://api.yourdomain.com
-CHAT_API_URL=https://api.yourdomain.com
+NEXT_PUBLIC_GATEWAY_URL=https://api.khoita.io.vn
+NEXT_PUBLIC_CHAT_API_URL=https://api.khoita.io.vn
+NEXT_PUBLIC_WS_URL=https://api.khoita.io.vn
+GATEWAY_URL=https://api.khoita.io.vn
+CHAT_API_URL=https://api.khoita.io.vn
 ```
+
+Caddy trên VPS phải tách path: `/rooms*` `/messages*` → chat-service; còn lại → gateway (xem `backend/infrastructure/caddy/Caddyfile`).
 
 - `NEXT_PUBLIC_*` = browser (WS + public). `GATEWAY_URL` / `CHAT_API_URL` = server Route Handlers gọi BE.
 - Gateway public phải HTTPS; cookie auth dùng `Secure` khi `NODE_ENV=production` (Vercel luôn production).

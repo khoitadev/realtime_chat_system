@@ -144,32 +144,38 @@ CHAT_API_URL=https://api.khoita.io.vn
 
 ---
 
-## Bước 9 — CI/CD backend (GitHub Actions → VPS)
+## Bước 9 — CI/CD backend (GHCR + VPS pull)
 
-Push `main` thay đổi dưới `backend/` (hoặc chạy tay **Actions → Deploy backend → Run workflow**) sẽ SSH vào Lightsail và:
+Push `main` + đổi `backend/**` → workflow **Deploy backend**:
 
-`git fetch` + `reset --hard origin/main` → `docker compose ... up -d --build` (apps + edge) → curl `/health`.
+1. Job **Build and push GHCR** (matrix 5 Nest images) → `ghcr.io/khoitadev/realtime_chat_system/<service>:sha-…` + `:latest`
+2. Job **Pull on VPS** → `git reset` (compose/Caddy) → `docker login ghcr.io` → `compose pull` → `up -d --no-build` → health retry
+
+Local vẫn dùng `compose --build` (`IMAGE_TAG` mặc định `local`).
 
 ### Secrets (Environment **production**)
 
-Repo → **Settings → Environments → production** (hoặc Secrets → Environment secrets).  
-Workflow dùng `environment: production` — **không** dùng mục “Repository secrets” trống.
-
-| Secret | Ví dụ |
-|--------|--------|
-| `VPS_HOST` | `13.215.129.237` (Static IP) |
+| Secret | Giá trị |
+|--------|---------|
+| `VPS_HOST` | Static IP |
 | `VPS_USER` | `ubuntu` |
-| `VPS_SSH_KEY` | Private key PEM (cả block `-----BEGIN…KEY-----`) |
-| `VPS_BACKEND_PATH` | *(optional)* `/home/ubuntu/realtime_chat_system/backend` — **bắt buộc absolute**, không dùng `~` |
+| `VPS_SSH_KEY` | Private key PEM |
+| `VPS_BACKEND_PATH` | *(optional)* absolute path tới `backend/` — không dùng `~` |
+| `GHCR_TOKEN` | GitHub PAT: **read:packages** (+ `write:packages` nếu cần) |
+| `GHCR_USER` | *(optional)* username GitHub, mặc định gợi ý `khoitadev` |
 
-Nếu secret dùng `~/...` hoặc path sai, workflow tự fallback `~/realtime_chat_system/backend` hoặc `~/realtime-chat-system/backend`.
+Tạo PAT: GitHub → Settings → Developer settings → Personal access tokens.
+
+### Package visibility (một lần)
+
+Sau lần build đầu: Repo → **Packages** → từng image → Package settings → Danger zone / Change visibility → **Public** (đơn giản), **hoặc** giữ Private + bắt buộc `GHCR_TOKEN` trên VPS.
 
 ### Một lần trên VPS
 
-1. User GitHub Actions SSH được vào (public key tương ứng `VPS_SSH_KEY` trong `~/.ssh/authorized_keys`).
-2. Repo đã clone; `git remote` fetch được `origin/main` (HTTPS token hoặc deploy key **read**).
-3. Có `backend/.env` + `backend/certs/ca.pem` (không bị xóa bởi deploy).
+1. SSH key Actions trong `authorized_keys`
+2. Clone repo; `git fetch origin main` OK
+3. `backend/.env` + `backend/certs/ca.pem`
 
 ### Frontend
 
-Vercel giữ auto-deploy riêng — workflow này **chỉ backend**.
+Vercel auto-deploy riêng — không nằm trong workflow này.

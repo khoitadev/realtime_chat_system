@@ -54,6 +54,7 @@ services:
 
   gateway:
     profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/gateway:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.gateway
@@ -84,6 +85,7 @@ services:
 
   auth-service:
     profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/auth-service:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.auth-service
@@ -105,6 +107,7 @@ services:
 
   chat-service:
     profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/chat-service:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.chat-service
@@ -128,6 +131,7 @@ services:
 
   notification-service:
     profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/notification-service:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.notification-service
@@ -150,6 +154,7 @@ services:
 
   analytics-service:
     profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/analytics-service:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: infrastructure/docker/Dockerfile.analytics-service

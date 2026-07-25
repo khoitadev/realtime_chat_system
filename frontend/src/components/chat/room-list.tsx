@@ -15,11 +15,11 @@ export function RoomList({ activeRoomId }: RoomListProps) {
   const rooms = useRoomsStore(useShallow((s) => s.rooms));
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 px-3 pb-3">
       <CreateRoomDialog />
       <JoinRoomDialog />
-      <ScrollArea className="flex-1">
-        <div className="space-y-1 pr-3">
+      <ScrollArea className="min-h-0 flex-1">
+        <div className="space-y-1">
           {rooms.length === 0 && (
             <p className="px-2 py-6 text-center font-mono text-[11px] leading-relaxed text-muted-foreground">
               {"// no channels"}

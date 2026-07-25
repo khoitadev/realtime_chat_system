@@ -1,0 +1,75 @@
+# Managed infra (Aiven / Redis Cloud / CloudAMQP) — no local Postgres/Redis/RabbitMQ/frontend.
+# Usage (from backend/):
+#   docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge up -d --build
+#
+# Requires .env with AUTH_DATABASE_URL, CHAT_DATABASE_URL, ANALYTICS_DATABASE_URL,
+# REDIS_URL, RABBITMQ_URL, JWT_SECRET, API_HOST.
+
+services:
+  postgres:
+    profiles: [local-infra]
+
+  redis:
+    profiles: [local-infra]
+
+  rabbitmq:
+    profiles: [local-infra]
+
+  frontend:
+    profiles: [with-frontend]
+
+  gateway:
+    environment:
+      GATEWAY_PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      CHAT_SERVICE_URL: http://chat-service:3002
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+      REDIS_URL: ${REDIS_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on: !reset
+      auth-service:
+        condition: service_started
+      chat-service:
+        condition: service_started
+
+  auth-service:
+    environment:
+      AUTH_SERVICE_PORT: 3001
+      AUTH_DATABASE_URL: ${AUTH_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: ${REDIS_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on: !reset []
+
+  chat-service:
+    environment:
+      CHAT_SERVICE_PORT: 3002
+      CHAT_DATABASE_URL: ${CHAT_DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: ${REDIS_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on: !reset []
+
+  notification-service:
+    environment:
+      NOTIFICATION_SERVICE_PORT: 3003
+      REDIS_URL: ${REDIS_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on: !reset []
+
+  analytics-service:
+    environment:
+      ANALYTICS_SERVICE_PORT: 3004
+      ANALYTICS_DATABASE_URL: ${ANALYTICS_DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on: !reset []
+
+  caddy:
+    image: caddy:2.8-alpine
+    environment:
+      API_HOST: ${API_HOST:-localhost}
+    depends_on: !reset
+      gateway:
+        condition: service_started

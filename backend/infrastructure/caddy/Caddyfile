@@ -1,0 +1,7 @@
+# API host only (root domain stays elsewhere; FE on Vercel later).
+# Set API_HOST in .env, e.g. api.khoita.io.vn
+
+{$API_HOST:localhost} {
+	encode gzip
+	reverse_proxy gateway:3000
+}

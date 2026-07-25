@@ -150,7 +150,10 @@ Push `main` thay đổi dưới `backend/` (hoặc chạy tay **Actions → Depl
 
 `git fetch` + `reset --hard origin/main` → `docker compose ... up -d --build` (apps + edge) → curl `/health`.
 
-### Secrets (Repo → Settings → Secrets and variables → Actions)
+### Secrets (Environment **production**)
+
+Repo → **Settings → Environments → production** (hoặc Secrets → Environment secrets).  
+Workflow dùng `environment: production` — **không** dùng mục “Repository secrets” trống.
 
 | Secret | Ví dụ |
 |--------|--------|

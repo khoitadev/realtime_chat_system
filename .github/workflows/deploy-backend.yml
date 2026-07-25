@@ -1,6 +1,7 @@
 # Deploy backend to Lightsail VPS when backend/ (or this workflow) changes on main.
 # Secrets via Environment "production": VPS_HOST, VPS_USER, VPS_SSH_KEY
-# Optional: VPS_BACKEND_PATH (absolute path; default ~/realtime_chat_system/backend)
+# Optional: VPS_BACKEND_PATH — must be ABSOLUTE (e.g. /home/ubuntu/realtime_chat_system/backend)
+#            Do not use ~ in the secret.
 #
 # VPS prerequisites: Docker, compose, repo clone, backend/.env, backend/certs/ca.pem
 
@@ -39,11 +40,24 @@ jobs:
           envs: BACKEND_DIR
           script: |
             set -e
-            if [ -z "$BACKEND_DIR" ]; then
+            FIRST=$(printf '%s' "$BACKEND_DIR" | head -c 1)
+            if [ -z "$BACKEND_DIR" ] || [ "$FIRST" != "/" ]; then
               BACKEND_DIR="$HOME/realtime_chat_system/backend"
             fi
-            echo "==> Deploy dir: $BACKEND_DIR"
+            if [ ! -d "$BACKEND_DIR" ]; then
+              if [ -d "$HOME/realtime_chat_system/backend" ]; then
+                BACKEND_DIR="$HOME/realtime_chat_system/backend"
+              elif [ -d "$HOME/realtime-chat-system/backend" ]; then
+                BACKEND_DIR="$HOME/realtime-chat-system/backend"
+              else
+                echo "Backend directory not found. HOME=$HOME"
+                ls -la "$HOME" || true
+                exit 1
+              fi
+            fi
+            echo "Using deploy dir (length $(printf '%s' "$BACKEND_DIR" | wc -c))"
             cd "$BACKEND_DIR"
+            pwd
             test -f .env || { echo "Missing backend/.env on VPS"; exit 1; }
             test -f certs/ca.pem || { echo "Missing backend/certs/ca.pem on VPS"; exit 1; }
             echo "==> git fetch/reset"

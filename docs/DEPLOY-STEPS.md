@@ -160,7 +160,9 @@ Workflow dùng `environment: production` — **không** dùng mục “Repositor
 | `VPS_HOST` | `13.215.129.237` (Static IP) |
 | `VPS_USER` | `ubuntu` |
 | `VPS_SSH_KEY` | Private key PEM (cả block `-----BEGIN…KEY-----`) |
-| `VPS_BACKEND_PATH` | *(optional)* `/home/ubuntu/realtime_chat_system/backend` |
+| `VPS_BACKEND_PATH` | *(optional)* `/home/ubuntu/realtime_chat_system/backend` — **bắt buộc absolute**, không dùng `~` |
+
+Nếu secret dùng `~/...` hoặc path sai, workflow tự fallback `~/realtime_chat_system/backend` hoặc `~/realtime-chat-system/backend`.
 
 ### Một lần trên VPS
 

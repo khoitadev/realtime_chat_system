@@ -67,7 +67,12 @@ services:
     depends_on: !reset []
 
   caddy:
+    profiles: [edge]
     image: caddy:2.8-alpine
+    container_name: chat-caddy
+    ports:
+      - '80:80'
+      - '443:443'
     environment:
       API_HOST: ${API_HOST:-localhost}
     depends_on: !reset

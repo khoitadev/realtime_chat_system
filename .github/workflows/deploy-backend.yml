@@ -1,0 +1,75 @@
+# Deploy backend to Lightsail VPS when backend/ (or this workflow) changes on main.
+# Requires repo secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY
+# Optional: VPS_BACKEND_PATH (default: ~/realtime_chat_system/backend)
+#
+# VPS prerequisites: Docker, compose, repo clone, backend/.env, backend/certs/ca.pem
+
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: SSH deploy VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+            host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: 22
+          script_stop: true
+          command_timeout: 40m
+          script: |
+            set -euo pipefail
+            BACKEND_DIR="${{ secrets.VPS_BACKEND_PATH }}"
+            if [ -z "${BACKEND_DIR}" ] || [ "${BACKEND_DIR}" = "" ]; then
+              BACKEND_DIR="${HOME}/realtime_chat_system/backend"
+            fi
+            case "${BACKEND_DIR}" in
+              "~/"*) BACKEND_DIR="${HOME}/${BACKEND_DIR#~/}" ;;
+            esac
+
+            echo "==> Deploy dir: $BACKEND_DIR"
+            cd "$BACKEND_DIR"
+
+            if [ ! -f .env ]; then
+              echo "Missing backend/.env on VPS" >&2
+              exit 1
+            fi
+            if [ ! -f certs/ca.pem ]; then
+              echo "Missing backend/certs/ca.pem (Aiven CA) on VPS" >&2
+              exit 1
+            fi
+
+            echo "==> git pull"
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd --exclude=.env --exclude=certs/
+
+            echo "==> docker compose up (managed apps + edge)"
+            export DOCKER_BUILDKIT=1
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+              --profile apps --profile edge up -d --build --remove-orphans
+
+            echo "==> container status"
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+              --profile apps --profile edge ps
+
+            echo "==> health"
+            sleep 5
+            curl -fsS -o /dev/null -w "%{http_code}\n" https://api.khoita.io.vn/health \
+              || curl -fsS -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/health

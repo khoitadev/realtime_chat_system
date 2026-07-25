@@ -38,6 +38,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       REDIS_URL: ${REDIS_URL}
       RABBITMQ_URL: ${RABBITMQ_URL}
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+    volumes:
+      - ./certs/ca.pem:/certs/ca.pem:ro
     depends_on: !reset []
 
   chat-service:
@@ -47,6 +50,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       REDIS_URL: ${REDIS_URL}
       RABBITMQ_URL: ${RABBITMQ_URL}
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+    volumes:
+      - ./certs/ca.pem:/certs/ca.pem:ro
     depends_on: !reset []
 
   notification-service:
@@ -63,6 +69,9 @@ services:
       ANALYTICS_DATABASE_URL: ${ANALYTICS_DATABASE_URL}
       REDIS_URL: ${REDIS_URL}
       RABBITMQ_URL: ${RABBITMQ_URL}
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+    volumes:
+      - ./certs/ca.pem:/certs/ca.pem:ro
     depends_on: !reset []
 
   caddy:

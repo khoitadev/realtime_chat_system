@@ -99,6 +99,12 @@ Commit mẫu: `feat(chat): add room invite link`
 | Frontend | 3005 |
 | Postgres (Docker host) | 5433 |
 
+## Deploy
+
+- Local / VPS Docker (không K8s): [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) — hướng dẫn **free** với Oracle Always Free + Compose.
+- **Checklist từng bước (managed + Vercel):** [docs/DEPLOY-STEPS.md](docs/DEPLOY-STEPS.md)
+- Backend Docker: `cd backend && docker compose --profile apps up -d --build`
+
 ## License
 
 Private project.

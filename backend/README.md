@@ -264,8 +264,14 @@ socket.on('message.new', (msg) => console.log(msg));
 ## Docker (full stack)
 
 ```bash
+# Backend services + frontend (profile apps)
 docker compose --profile apps up -d --build
+
+# + Caddy HTTPS (profile edge) — cần DOMAIN trong .env
+docker compose --profile apps --profile edge up -d --build
 ```
+
+Deploy free (Oracle Always Free, không K8s): **[docs/DEPLOY-FREE.md](../docs/DEPLOY-FREE.md)**.
 
 ## Documentation
 

@@ -1,0 +1,22 @@
+# Dependencies & build
+node_modules
+.next
+out
+dist
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Git / IDE / docs
+.git
+.gitignore
+*.md
+.vscode
+.cursor
+
+# Tests / misc
+coverage
+*.log
+.DS_Store

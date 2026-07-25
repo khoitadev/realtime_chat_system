@@ -6,17 +6,18 @@ COPY packages ./packages
 COPY apps/chat-service ./apps/chat-service
 RUN pnpm install --frozen-lockfile=false
 RUN pnpm --filter @pkg/contracts build && pnpm --filter @pkg/config build && pnpm --filter @pkg/common build
-# prisma generate reads prisma.config.ts — URL only needs to be set, not reachable
 ENV CHAT_DATABASE_URL=postgresql://build:build@127.0.0.1:5432/chat_db
 RUN pnpm --filter @app/chat-service exec prisma generate
 RUN pnpm --filter @app/chat-service build
+# Portable prod tree (flattens pnpm links for runtime)
+RUN pnpm --filter @app/chat-service deploy --prod /deploy \
+  && cp -R /app/apps/chat-service/dist /deploy/dist \
+  && cp -R /app/apps/chat-service/generated /deploy/generated \
+  && cp -R /app/apps/chat-service/prisma /deploy/prisma
 
 FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder /app/apps/chat-service/dist ./dist
-COPY --from=builder /app/apps/chat-service/package.json ./
-COPY --from=builder /app/apps/chat-service/prisma ./prisma
-COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /deploy ./
 EXPOSE 3002
 CMD ["node", "dist/main.js"]

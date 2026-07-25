@@ -1,0 +1,18 @@
+node_modules
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.managed.example
+**/logs
+**/*.log
+.git
+.vscode
+**/coverage
+# Host incremental cache breaks outDir emit inside Linux build
+**/tsconfig.tsbuildinfo
+# Accidental emit next to .ts (must not enter image)
+**/src/**/*.js
+**/src/**/*.js.map
+**/src/**/*.d.ts

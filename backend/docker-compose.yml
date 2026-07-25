@@ -170,6 +170,51 @@ services:
     networks:
       - backend-net
 
+  # Next.js UI — build context is repo frontend/ (relative to backend/)
+  frontend:
+    profiles: [apps]
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_GATEWAY_URL: ${NEXT_PUBLIC_GATEWAY_URL:-http://localhost:3000}
+        NEXT_PUBLIC_CHAT_API_URL: ${NEXT_PUBLIC_CHAT_API_URL:-http://localhost:3002}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-http://localhost:3000}
+    container_name: chat-frontend
+    environment:
+      NODE_ENV: production
+      PORT: 3005
+      GATEWAY_URL: http://gateway:3000
+      CHAT_API_URL: http://chat-service:3002
+    ports:
+      - '${FRONTEND_PORT:-3005}:3005'
+    depends_on:
+      - gateway
+      - chat-service
+    networks:
+      - backend-net
+
+  # Optional HTTPS edge — profile `edge` (needs DOMAIN + ports 80/443)
+  caddy:
+    profiles: [edge]
+    image: caddy:2.8-alpine
+    container_name: chat-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - gateway
+    networks:
+      - backend-net
+
 networks:
   backend-net:
     driver: bridge
@@ -177,3 +222,5 @@ networks:
 volumes:
   postgres_data:
   rabbitmq_data:
+  caddy_data:
+  caddy_config:

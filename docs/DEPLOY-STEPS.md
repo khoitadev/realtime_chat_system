@@ -67,7 +67,28 @@ free -h
 
 ---
 
-## Bước 6 — Deploy backend trên VPS
+## Trước khi đẩy lên VPS (bắt buộc)
+
+Trên máy dev (Docker Desktop) — **không** iterate Dockerfile trên Lightsail 2 GB:
+
+```bash
+cd backend
+docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps build
+```
+
+Smoke nhanh (JWT ≥ 16 ký tự). Pass = Nest start / map routes; lỗi `ECONNREFUSED` Redis/Rabbit/DB là bình thường khi chưa nối cloud:
+
+```bash
+docker run --rm \
+  -e JWT_SECRET='change-me-in-production-use-long-random-string' \
+  -e AUTH_DATABASE_URL='postgresql://x:x@127.0.0.1:5432/x' \
+  -e REDIS_URL='redis://127.0.0.1:6379' \
+  -e RABBITMQ_URL='amqp://guest:guest@127.0.0.1:5672' \
+  -e AUTH_SERVICE_PORT=3001 \
+  backend-auth-service timeout 8 node dist/main.js
+```
+
+**Chỉ `git push` / `up --build` trên VPS khi build + smoke local OK** (không còn `Cannot find module` / `prisma generate` fail).
 
 - [ ] Clone repo, tạo `backend/.env` từ template (agent sẽ gửi file mẫu đủ biến)
 - [ ] Build & chạy 5 service (+ Caddy)

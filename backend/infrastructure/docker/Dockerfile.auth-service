@@ -9,13 +9,14 @@ RUN pnpm --filter @pkg/contracts build && pnpm --filter @pkg/config build && pnp
 ENV AUTH_DATABASE_URL=postgresql://build:build@127.0.0.1:5432/auth_db
 RUN pnpm --filter @app/auth-service exec prisma generate
 RUN pnpm --filter @app/auth-service build
+RUN pnpm --filter @app/auth-service deploy --prod /deploy \
+  && cp -R /app/apps/auth-service/dist /deploy/dist \
+  && cp -R /app/apps/auth-service/generated /deploy/generated \
+  && cp -R /app/apps/auth-service/prisma /deploy/prisma
 
 FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder /app/apps/auth-service/dist ./dist
-COPY --from=builder /app/apps/auth-service/package.json ./
-COPY --from=builder /app/apps/auth-service/prisma ./prisma
-COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /deploy ./
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

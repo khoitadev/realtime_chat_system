@@ -148,8 +148,12 @@ CHAT_API_URL=https://api.khoita.io.vn
 
 Push `main` + đổi `backend/**` → workflow **Deploy backend**:
 
-1. Job **Build and push GHCR** (matrix 5 Nest images) → `ghcr.io/khoitadev/realtime_chat_system/<service>:sha-…` + `:latest`
-2. Job **Pull on VPS** → `git reset` (compose/Caddy) → `docker login ghcr.io` → `compose pull` → `up -d --no-build` → health retry
+1. Job **Detect** — chỉ service đổi (hoặc **all** nếu `packages/` / lockfile / workflow / `workflow_dispatch`)
+2. Job **Build** — build+push GHCR cho service đổi  
+3. Job **Retag** — service không đổi: trỏ tag `sha-…` vào `:latest` sẵn có (không build lại)
+4. Job **Pull on VPS** → login → `compose pull` → `up -d --no-build` → health retry
+
+Lần đầu / khi chưa có `:latest`: dùng **Actions → Run workflow** (force build all).
 
 Local vẫn dùng `compose --build` (`IMAGE_TAG` mặc định `local`).
 
@@ -161,10 +165,24 @@ Local vẫn dùng `compose --build` (`IMAGE_TAG` mặc định `local`).
 | `VPS_USER` | `ubuntu` |
 | `VPS_SSH_KEY` | Private key PEM |
 | `VPS_BACKEND_PATH` | *(optional)* absolute path tới `backend/` — không dùng `~` |
-| `GHCR_TOKEN` | GitHub PAT: **read:packages** (+ `write:packages` nếu cần) |
-| `GHCR_USER` | *(optional)* username GitHub, mặc định gợi ý `khoitadev` |
+| `GHCR_TOKEN` | **Bắt buộc nếu package Private.** Classic PAT (`ghp_…`) tick **`read:packages` + `write:packages`**. Dán Environment **production**. |
+| `GHCR_USER` | Username GitHub (vd. `khoitadev`) — **bắt buộc** khi private |
 
-Tạo PAT: GitHub → Settings → Developer settings → Personal access tokens.
+### Giữ package Private (PAT)
+
+1. https://github.com/settings/tokens → **Generate new token (classic)** (không dùng Fine-grained).  
+2. Note: `ghcr-vps` · Expiration tùy chọn · Tick:
+   - **`write:packages`** (kéo theo `read:packages`)
+3. Generate → copy `ghp_…` ngay.  
+4. Environment production → Update `GHCR_TOKEN` = token đó; `GHCR_USER` = `khoitadev`.  
+5. Trên VPS test:
+```bash
+curl -sH "Authorization: Bearer ghp_XXX" https://api.github.com/user | head
+printf '%s' 'ghp_XXX' | docker login ghcr.io -u khoitadev --password-stdin
+docker pull ghcr.io/khoitadev/realtime_chat_system/gateway:latest
+```
+`api.github.com/user` phải trả `"login":"khoitadev"`. Nếu 401 → token sai/hết hạn.  
+Fine-grained PAT thường **không** login GHCR được — luôn dùng **classic**.
 
 ### Package visibility (một lần)
 

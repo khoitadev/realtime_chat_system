@@ -1,11 +1,10 @@
-# Build Nest images → GHCR, then VPS only pulls (no --build on the 2GB box).
+# Build only changed Nest images → GHCR, retag the rest, VPS pulls one IMAGE_TAG.
 #
 # Environment "production" secrets:
-#   VPS_HOST, VPS_USER, VPS_SSH_KEY
-#   VPS_BACKEND_PATH (optional, absolute)
-#   GHCR_TOKEN — PAT with read:packages (VPS docker login). write:packages optional if using GITHUB_TOKEN for push only.
+#   VPS_HOST, VPS_USER, VPS_SSH_KEY, GHCR_TOKEN (read:packages)
+#   Optional: VPS_BACKEND_PATH (absolute), GHCR_USER
 #
-# Local: IMAGE_TAG defaults to "local"; keep using compose --build as usual.
+# Local: IMAGE_TAG defaults to "local"; keep using compose --build.
 
 name: Deploy backend
 
@@ -26,38 +25,122 @@ env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository }}
 
 jobs:
+  detect:
+    name: Detect changed services
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      prefix: ${{ steps.meta.outputs.prefix }}
+      build_matrix: ${{ steps.plan.outputs.build_matrix }}
+      retag_matrix: ${{ steps.plan.outputs.retag_matrix }}
+      build_count: ${{ steps.plan.outputs.build_count }}
+      retag_count: ${{ steps.plan.outputs.retag_count }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Meta
+        id: meta
+        run: |
+          SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "tag=sha-${SHA_SHORT}" >> "$GITHUB_OUTPUT"
+          PREFIX=$(echo "${{ env.IMAGE_PREFIX }}" | tr '[:upper:]' '[:lower:]')
+          echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
+
+      - name: Paths filter
+        id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            shared:
+              - 'backend/packages/**'
+              - 'backend/pnpm-lock.yaml'
+              - 'backend/package.json'
+              - 'backend/pnpm-workspace.yaml'
+              - 'backend/tsconfig.base.json'
+              - 'backend/.dockerignore'
+              - '.github/workflows/deploy-backend.yml'
+            gateway:
+              - 'backend/apps/gateway/**'
+              - 'backend/infrastructure/docker/Dockerfile.gateway'
+            auth-service:
+              - 'backend/apps/auth-service/**'
+              - 'backend/infrastructure/docker/Dockerfile.auth-service'
+            chat-service:
+              - 'backend/apps/chat-service/**'
+              - 'backend/infrastructure/docker/Dockerfile.chat-service'
+            notification-service:
+              - 'backend/apps/notification-service/**'
+              - 'backend/infrastructure/docker/Dockerfile.notification-service'
+            analytics-service:
+              - 'backend/apps/analytics-service/**'
+              - 'backend/infrastructure/docker/Dockerfile.analytics-service'
+
+      - name: Plan build vs retag
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHARED: ${{ steps.filter.outputs.shared }}
+          GW: ${{ steps.filter.outputs.gateway }}
+          AUTH: ${{ steps.filter.outputs.auth-service }}
+          CHAT: ${{ steps.filter.outputs.chat-service }}
+          NOTIF: ${{ steps.filter.outputs.notification-service }}
+          ANALYTICS: ${{ steps.filter.outputs.analytics-service }}
+        run: |
+          python3 <<'PY'
+          import json, os
+          services = [
+            {"service": "gateway", "dockerfile": "infrastructure/docker/Dockerfile.gateway", "flag": "GW"},
+            {"service": "auth-service", "dockerfile": "infrastructure/docker/Dockerfile.auth-service", "flag": "AUTH"},
+            {"service": "chat-service", "dockerfile": "infrastructure/docker/Dockerfile.chat-service", "flag": "CHAT"},
+            {"service": "notification-service", "dockerfile": "infrastructure/docker/Dockerfile.notification-service", "flag": "NOTIF"},
+            {"service": "analytics-service", "dockerfile": "infrastructure/docker/Dockerfile.analytics-service", "flag": "ANALYTICS"},
+          ]
+          force_all = (
+            os.environ.get("EVENT_NAME") == "workflow_dispatch"
+            or os.environ.get("BEFORE") in ("", "0000000000000000000000000000000000000000")
+            or os.environ.get("SHARED") == "true"
+          )
+          build, retag = [], []
+          for s in services:
+            item = {"service": s["service"], "dockerfile": s["dockerfile"]}
+            if force_all or os.environ.get(s["flag"]) == "true":
+              build.append(item)
+            else:
+              retag.append(item)
+          # Compose-only / docs-only under backend/: nothing to build → retag all
+          if not build and not force_all:
+            retag = [{"service": s["service"], "dockerfile": s["dockerfile"]} for s in services]
+          def out(name, value):
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"{name}={value}\n")
+          out("build_matrix", json.dumps({"include": build}))
+          out("retag_matrix", json.dumps({"include": retag}))
+          out("build_count", str(len(build)))
+          out("retag_count", str(len(retag)))
+          print("force_all=", force_all)
+          print("build=", json.dumps(build))
+          print("retag=", json.dumps(retag))
+          PY
+
   build:
-    name: Build and push GHCR
+    name: Build ${{ matrix.service }}
+    needs: detect
+    if: needs.detect.outputs.build_count != '0'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - service: gateway
-            dockerfile: infrastructure/docker/Dockerfile.gateway
-          - service: auth-service
-            dockerfile: infrastructure/docker/Dockerfile.auth-service
-          - service: chat-service
-            dockerfile: infrastructure/docker/Dockerfile.chat-service
-          - service: notification-service
-            dockerfile: infrastructure/docker/Dockerfile.notification-service
-          - service: analytics-service
-            dockerfile: infrastructure/docker/Dockerfile.analytics-service
+      matrix: ${{ fromJson(needs.detect.outputs.build_matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set image tag
-        id: meta
-        run: |
-          SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
-          echo "tag=sha-${SHA_SHORT}" >> "$GITHUB_OUTPUT"
-          # GHCR requires lowercase
-          PREFIX=$(echo "${{ env.IMAGE_PREFIX }}" | tr '[:upper:]' '[:lower:]')
-          echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
 
       - name: Login GHCR
         uses: docker/login-action@v3
@@ -69,39 +152,67 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push ${{ matrix.service }}
+      - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: ./backend
           file: ./backend/${{ matrix.dockerfile }}
           push: true
           tags: |
-            ${{ steps.meta.outputs.prefix }}/${{ matrix.service }}:${{ steps.meta.outputs.tag }}
-            ${{ steps.meta.outputs.prefix }}/${{ matrix.service }}:latest
+            ${{ needs.detect.outputs.prefix }}/${{ matrix.service }}:${{ needs.detect.outputs.tag }}
+            ${{ needs.detect.outputs.prefix }}/${{ matrix.service }}:latest
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
+  retag:
+    name: Retag ${{ matrix.service }}
+    needs: detect
+    if: needs.detect.outputs.retag_count != '0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.retag_matrix) }}
+    steps:
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Point new tag at existing latest
+        run: |
+          set -e
+          SRC="${{ needs.detect.outputs.prefix }}/${{ matrix.service }}:latest"
+          DST="${{ needs.detect.outputs.prefix }}/${{ matrix.service }}:${{ needs.detect.outputs.tag }}"
+          echo "Retag $SRC -> $DST"
+          docker buildx imagetools create --tag "$DST" "$SRC"
+
   deploy:
     name: Pull on VPS
-    needs: build
+    needs: [detect, build, retag]
+    # Run even if build/retag skipped (one of them may be skipped)
+    if: |
+      always() &&
+      needs.detect.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+      (needs.retag.result == 'success' || needs.retag.result == 'skipped')
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 30
     steps:
-      - name: Resolve image tag
-        id: meta
-        run: |
-          SHA_SHORT=$(echo "${{ github.sha }}" | cut -c1-7)
-          echo "tag=sha-${SHA_SHORT}" >> "$GITHUB_OUTPUT"
-          PREFIX=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          echo "prefix=${PREFIX}" >> "$GITHUB_OUTPUT"
-
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
           BACKEND_DIR: ${{ secrets.VPS_BACKEND_PATH }}
-          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
-          GHCR_PREFIX: ${{ steps.meta.outputs.prefix }}
+          IMAGE_TAG: ${{ needs.detect.outputs.tag }}
+          GHCR_PREFIX: ${{ needs.detect.outputs.prefix }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           GHCR_USER: ${{ secrets.GHCR_USER }}
         with:
@@ -135,10 +246,13 @@ jobs:
             test -f certs/ca.pem || { echo "Missing backend/certs/ca.pem on VPS"; exit 1; }
             test -n "$IMAGE_TAG" || { echo "IMAGE_TAG empty"; exit 1; }
             test -n "$GHCR_PREFIX" || { echo "GHCR_PREFIX empty"; exit 1; }
-            test -n "$GHCR_TOKEN" || { echo "Missing GHCR_TOKEN secret (PAT read:packages)"; exit 1; }
             GHCR_USER="${GHCR_USER:-khoitadev}"
-            echo "==> docker login ghcr.io"
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            if [ -z "$GHCR_TOKEN" ]; then
+              echo "GHCR_TOKEN required for private GHCR packages (classic PAT: write:packages)"
+              exit 1
+            fi
+            echo "==> docker login ghcr.io as user=$GHCR_USER"
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             echo "==> git fetch/reset (compose + Caddyfile)"
             git fetch origin main
             git reset --hard origin/main

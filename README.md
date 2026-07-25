@@ -103,7 +103,8 @@ Commit mẫu: `feat(chat): add room invite link`
 
 - Local / VPS Docker (không K8s): [docs/DEPLOY-FREE.md](docs/DEPLOY-FREE.md) — hướng dẫn **free** với Oracle Always Free + Compose.
 - **Checklist từng bước (managed + Vercel):** [docs/DEPLOY-STEPS.md](docs/DEPLOY-STEPS.md)
-- Backend Docker: `cd backend && docker compose --profile apps up -d --build`
+- Backend Docker (chỉ Nest, không FE): `cd backend && docker compose --profile apps up -d --build`
+- Frontend: Vercel, hoặc `cd frontend && pnpm dev` / `docker compose up -d --build`
 
 ## License
 

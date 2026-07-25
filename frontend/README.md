@@ -19,6 +19,17 @@ pnpm dev
 
 Hoặc từ repo root: `pnpm dev:frontend`
 
+## Docker (chỉ frontend)
+
+Backend chạy riêng (VPS / Nest local). Từ `frontend/`:
+
+```bash
+cp .env.example .env   # NEXT_PUBLIC_* → API host
+docker compose up -d --build
+```
+
+Production khuyến nghị: **Vercel** (Root Directory = `frontend`), không nhét FE vào compose backend.
+
 ## Ports
 
 | Service | URL |

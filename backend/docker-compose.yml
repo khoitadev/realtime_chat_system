@@ -170,9 +170,9 @@ services:
     networks:
       - backend-net
 
-  # Next.js UI — build context is repo frontend/ (relative to backend/)
+  # Next.js UI — optional; NOT part of profile `apps` (FE = Vercel / pnpm / profile `frontend`)
   frontend:
-    profiles: [apps]
+    profiles: [frontend]
     build:
       context: ../frontend
       dockerfile: Dockerfile
@@ -194,7 +194,7 @@ services:
     networks:
       - backend-net
 
-  # Optional HTTPS edge — profile `edge` (needs DOMAIN + ports 80/443)
+  # HTTPS edge for API (gateway only). FE stays on Vercel / separate host.
   caddy:
     profiles: [edge]
     image: caddy:2.8-alpine
@@ -202,6 +202,7 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:-localhost}
+      API_HOST: ${API_HOST:-localhost}
     ports:
       - '80:80'
       - '443:443'
@@ -210,7 +211,6 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - frontend
       - gateway
     networks:
       - backend-net

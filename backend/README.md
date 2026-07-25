@@ -261,17 +261,29 @@ socket.emit('message.send', { roomId: '<uuid>', content: 'hello' });
 socket.on('message.new', (msg) => console.log(msg));
 ```
 
-## Docker (full stack)
+## Docker
 
 ```bash
-# Backend services + frontend (profile apps)
+# Chỉ Nest apps (không build frontend)
 docker compose --profile apps up -d --build
 
-# + Caddy HTTPS (profile edge) — cần DOMAIN trong .env
+# + Caddy HTTPS API (profile edge) — API_HOST / DOMAIN trong .env
 docker compose --profile apps --profile edge up -d --build
+
+# (Tuỳ chọn) thêm FE Docker cùng máy
+docker compose --profile apps --profile frontend up -d --build
 ```
 
-Deploy free (Oracle Always Free, không K8s): **[docs/DEPLOY-FREE.md](../docs/DEPLOY-FREE.md)**.
+Managed VPS (Aiven/Redis/AMQP, không FE):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+  --profile apps --profile edge up -d --build
+```
+
+Frontend riêng: Vercel, hoặc `cd ../frontend && docker compose up -d --build`.
+
+Deploy: **[docs/DEPLOY-FREE.md](../docs/DEPLOY-FREE.md)** · **[docs/DEPLOY-STEPS.md](../docs/DEPLOY-STEPS.md)**.
 
 ## Documentation
 

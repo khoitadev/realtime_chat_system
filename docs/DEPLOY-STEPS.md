@@ -76,6 +76,8 @@ cd backend
 docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps build
 ```
 
+Chỉ build Nest (`apps`). Frontend không nằm trong profile này (dùng Vercel hoặc `cd frontend && docker compose up`).
+
 Smoke nhanh (JWT ≥ 16 ký tự). Pass = Nest start / map routes; lỗi `ECONNREFUSED` Redis/Rabbit/DB là bình thường khi chưa nối cloud:
 
 ```bash

@@ -4,6 +4,8 @@
 #
 # Requires .env with AUTH_DATABASE_URL, CHAT_DATABASE_URL, ANALYTICS_DATABASE_URL,
 # REDIS_URL, RABBITMQ_URL, JWT_SECRET, API_HOST.
+#
+# Frontend is profile `frontend` in the base file — never started by `apps` / `edge`.
 
 services:
   postgres:
@@ -14,9 +16,6 @@ services:
 
   rabbitmq:
     profiles: [local-infra]
-
-  frontend:
-    profiles: [with-frontend]
 
   gateway:
     environment:

@@ -275,8 +275,9 @@ cd backend
 docker compose --profile apps --profile edge up -d --build
 ```
 
-- `apps` = Postgres, Redis, RabbitMQ, 5 Nest services, frontend  
-- `edge` = Caddy (80/443) → frontend + `api.<DOMAIN>` → gateway  
+- `apps` = 5 Nest services (+ infra local nếu không dùng managed override)
+- `edge` = Caddy (80/443) → gateway (`API_HOST`)
+- `frontend` = Next.js Docker (tuỳ chọn; production khuyến nghị Vercel)
 
 ### Migrate DB
 
@@ -329,7 +330,8 @@ Lab tạm: mở `3005`/`3000` trên IP và dùng HTTP **chỉ khi** chấp nhậ
 | Mục tiêu | Lệnh |
 |----------|------|
 | Full stack + HTTPS | `docker compose --profile apps --profile edge up -d --build` |
-| Chỉ backend apps (không Caddy) | `docker compose --profile apps up -d --build` |
+| Chỉ backend apps (không Caddy, không FE) | `docker compose --profile apps up -d --build` |
+| Thêm FE Docker (tuỳ chọn) | thêm `--profile frontend` |
 | Chỉ infra local | `docker compose up -d postgres redis rabbitmq` |
 | Dừng | `docker compose --profile apps --profile edge down` |
 

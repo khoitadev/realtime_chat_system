@@ -19,7 +19,10 @@ pnpm dev
 
 Hoặc từ repo root: `pnpm dev:frontend`
 
-## Docker (chỉ frontend)
+## Deploy (production)
+
+Hướng dẫn A→Z: **[DEPLOY.md](./DEPLOY.md)** (Vercel + env + BFF + troubleshooting).
+
 
 Backend chạy riêng (VPS / Nest local). Từ `frontend/`:
 

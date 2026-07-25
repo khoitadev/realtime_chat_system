@@ -283,7 +283,7 @@ docker compose -f docker-compose.yml -f docker-compose.managed.yml \
 
 Frontend riêng: Vercel, hoặc `cd ../frontend && docker compose up -d --build`.
 
-Deploy: **[docs/DEPLOY-FREE.md](../docs/DEPLOY-FREE.md)** · **[docs/DEPLOY-STEPS.md](../docs/DEPLOY-STEPS.md)**.
+Deploy: **[DEPLOY.md](./DEPLOY.md)** (A→Z) · [docs/DEPLOY-FREE.md](../docs/DEPLOY-FREE.md) · [docs/DEPLOY-STEPS.md](../docs/DEPLOY-STEPS.md).
 
 ## Documentation
 

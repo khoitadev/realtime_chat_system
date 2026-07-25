@@ -28,7 +28,7 @@ function MessageBubbleComponent({
       )}
       <div
         className={cn(
-          "max-w-[min(75%,42rem)] rounded-md border px-3 py-2 text-sm shadow-sm",
+          "max-w-[min(88%,42rem)] rounded-md border px-3 py-2 text-sm shadow-sm sm:max-w-[min(75%,42rem)]",
           isOwn
             ? "border-primary/40 bg-primary/14 text-foreground"
             : "border-border bg-card",

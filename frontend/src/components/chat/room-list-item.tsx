@@ -16,7 +16,7 @@ function RoomListItemComponent({ room, isActive }: RoomListItemProps) {
     <Link
       href={`/rooms/${room.id}`}
       className={cn(
-        "group block rounded-md border px-3 py-2.5 text-sm transition-all",
+        "group block min-h-11 rounded-md border px-3 py-2.5 text-sm transition-all active:bg-accent/60 sm:min-h-0",
         isActive
           ? "border-border bg-accent/80 shadow-[inset_2px_0_0_0_hsl(var(--primary)/0.5)]"
           : "border-transparent hover:border-border hover:bg-accent/40",

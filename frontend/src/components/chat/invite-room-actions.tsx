@@ -41,9 +41,14 @@ export function InviteRoomActions({ roomId, roomName }: InviteRoomActionsProps) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2 font-mono text-xs uppercase tracking-wide">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-2 px-2 font-mono text-xs uppercase tracking-wide sm:px-3"
+          aria-label="Mời vào phòng"
+        >
           <Link2 className="h-4 w-4 text-muted-foreground" />
-          invite
+          <span className="hidden sm:inline">invite</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56 bg-card">

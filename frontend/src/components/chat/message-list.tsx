@@ -88,7 +88,7 @@ function MessageListComponent({
           </Button>
         </div>
       )}
-      <div ref={parentRef} className="flex-1 overflow-y-auto p-4 md:p-6">
+      <div ref={parentRef} className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4 md:p-6">
         {useVirtual ? (
           <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
             {virtualizer.getVirtualItems().map((virtualRow) => {

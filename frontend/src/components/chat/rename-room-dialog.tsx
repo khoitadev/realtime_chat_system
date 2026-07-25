@@ -67,9 +67,14 @@ export function RenameRoomDialog({ roomId, currentName }: Readonly<RenameRoomDia
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5 px-2 text-xs sm:px-3"
+          aria-label="Đổi tên phòng"
+        >
           <Pencil className="h-3.5 w-3.5" />
-          Đổi tên
+          <span className="hidden sm:inline">Đổi tên</span>
         </Button>
       </DialogTrigger>
       <DialogContent>

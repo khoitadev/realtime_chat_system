@@ -106,6 +106,7 @@ Commit mẫu: `feat(chat): add room invite link`
 - Backend Docker (chỉ Nest, không FE): `cd backend && docker compose --profile apps up -d --build`
 - Frontend: Vercel, hoặc `cd frontend && pnpm dev` / `docker compose up -d --build`
 - Backend CD: GitHub Actions build → **GHCR** → VPS `pull` + `up --no-build` — [`.github/workflows/deploy-backend.yml`](.github/workflows/deploy-backend.yml), [docs/DEPLOY-STEPS.md](docs/DEPLOY-STEPS.md) Bước 9
+- Hướng dẫn A→Z: [backend/DEPLOY.md](backend/DEPLOY.md) · [frontend/DEPLOY.md](frontend/DEPLOY.md)
 
 
 ## License

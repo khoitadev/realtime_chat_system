@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useEnsureRoomMembership } from "@/features/chat/use-ensure-room-membership";
 import { useRoomDetails } from "@/features/chat/use-room-details";
 import { RenameRoomDialog } from "@/components/chat/rename-room-dialog";
@@ -10,6 +12,8 @@ import { MessageList } from "@/components/chat/message-list";
 import { ChatInput } from "@/components/chat/chat-input";
 import { RoomMembers } from "@/components/chat/room-members";
 import { InviteRoomActions } from "@/components/chat/invite-room-actions";
+import { MembersSheet } from "@/components/chat/members-sheet";
+import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useRoomsStore } from "@/stores/rooms.store";
 
@@ -41,25 +45,42 @@ export function RoomView({ roomId }: Readonly<RoomViewProps>) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-border bg-card/90 px-5 py-3.5">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+      <header className="flex items-center gap-2 border-b border-border bg-card/90 px-2 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5 md:px-5">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 shrink-0 md:hidden"
+          asChild
+        >
+          <Link href="/" aria-label="Quay lại danh sách phòng">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </Button>
+
+        <div className="min-w-0 flex-1">
+          <p className="hidden font-mono text-[10px] uppercase tracking-widest text-muted-foreground sm:block">
             channel
           </p>
-          <h2 className="truncate text-lg font-semibold tracking-tight">
+          <h2 className="truncate text-base font-semibold tracking-tight sm:text-lg">
             {room?.name ?? "untitled-room"}
           </h2>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-dev-cyan" title={roomId}>
+          <p
+            className="mt-0.5 hidden truncate font-mono text-[11px] text-dev-cyan sm:block"
+            title={roomId}
+          >
             id:{roomId}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <MembersSheet roomId={roomId} />
           {isRoomOwner && (
             <RenameRoomDialog roomId={roomId} currentName={room?.name} />
           )}
           <InviteRoomActions roomId={roomId} roomName={room?.name} />
         </div>
       </header>
+
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <MessageList
@@ -69,12 +90,12 @@ export function RoomView({ roomId }: Readonly<RoomViewProps>) {
             hasNextPage={hasNextPage}
             isFetchingNextPage={isFetchingNextPage}
             onLoadMore={() => {
-              fetchNextPage();
+              void fetchNextPage();
             }}
           />
           <ChatInput roomId={roomId} />
         </div>
-        <aside className="hidden w-52 shrink-0 border-l border-border/80 bg-sidebar/50 md:block">
+        <aside className="hidden w-52 shrink-0 border-l border-border/80 bg-sidebar/50 xl:block">
           <div className="border-b border-border/80 px-3 py-2.5">
             <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               {"// members"}

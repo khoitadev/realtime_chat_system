@@ -17,7 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           realtime-chat-system · learning project
         </p>
       </div>
-      <div className="flex flex-1 items-center justify-center p-6">{children}</div>
+      <div className="flex flex-1 items-center justify-center p-4 sm:p-6">{children}</div>
     </div>
   );
 }

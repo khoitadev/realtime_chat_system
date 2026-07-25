@@ -2,8 +2,8 @@ import { Terminal, Plus, Link2 } from "lucide-react";
 
 export default function ChatHomePage() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-      <div className="rounded-lg border border-dashed border-border bg-card/70 p-8">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-4 text-center sm:p-8">
+      <div className="w-full max-w-lg rounded-lg border border-dashed border-border bg-card/70 p-5 sm:p-8">
         <Terminal className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
         <h2 className="font-mono text-lg font-semibold tracking-tight">
           <span className="text-muted-foreground">$</span> select channel

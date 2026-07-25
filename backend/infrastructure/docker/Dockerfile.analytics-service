@@ -6,6 +6,7 @@ COPY packages ./packages
 COPY apps/analytics-service ./apps/analytics-service
 RUN pnpm install --frozen-lockfile=false
 RUN pnpm --filter @pkg/contracts build && pnpm --filter @pkg/config build && pnpm --filter @pkg/common build
+ENV ANALYTICS_DATABASE_URL=postgresql://build:build@127.0.0.1:5432/analytics_db
 RUN pnpm --filter @app/analytics-service exec prisma generate
 RUN pnpm --filter @app/analytics-service build
 

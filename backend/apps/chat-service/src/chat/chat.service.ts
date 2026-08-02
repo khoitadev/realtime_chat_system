@@ -36,6 +36,33 @@ export class ChatService implements OnModuleInit {
     });
   }
 
+  async listJoinedRooms(userId: string) {
+    const memberships = await this.prisma.roomMember.findMany({
+      where: { userId },
+      orderBy: { joinedAt: 'desc' },
+      include: {
+        room: {
+          select: {
+            id: true,
+            name: true,
+            ownerId: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
+    });
+
+    return memberships.map((m) => ({
+      id: m.room.id,
+      name: m.room.name,
+      ownerId: m.room.ownerId,
+      createdAt: m.room.createdAt,
+      updatedAt: m.room.updatedAt,
+      joinedAt: m.joinedAt,
+    }));
+  }
+
   async getRoom(roomId: string, userId: string) {
     await this.assertMember(roomId, userId);
     const room = await this.prisma.room.findUnique({ where: { id: roomId } });

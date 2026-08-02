@@ -6,6 +6,11 @@ export interface Room {
   updatedAt: string;
 }
 
+/** Room returned by GET /rooms (membership-scoped). */
+export interface JoinedRoom extends Room {
+  joinedAt: string;
+}
+
 export interface MessageRead {
   id: string;
   messageId: string;

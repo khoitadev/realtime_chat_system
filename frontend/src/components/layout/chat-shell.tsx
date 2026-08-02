@@ -10,10 +10,12 @@ import { SocketStatus } from "@/components/layout/socket-status";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/services/api/auth.api";
 import { useAuthStore } from "@/stores/auth.store";
+import { useRoomsStore } from "@/stores/rooms.store";
 import { destroySocket } from "@/services/socket/socket.client";
 import { ProfileSettingsDialog } from "@/components/chat/profile-settings-dialog";
 import { fallbackDisplayName } from "@/lib/display-name";
 import { cn } from "@/lib/utils";
+import { useSyncJoinedRooms } from "@/features/chat/use-sync-joined-rooms";
 
 interface ChatShellProps {
   children: React.ReactNode;
@@ -27,12 +29,16 @@ export function ChatShell({ children }: Readonly<ChatShellProps>) {
   const showChatPane = Boolean(activeRoomId) || pathname.startsWith("/join/");
   const user = useAuthStore((s) => s.user);
   const logoutStore = useAuthStore((s) => s.logout);
+  const clearRooms = useRoomsStore((s) => s.clearRooms);
+
+  useSyncJoinedRooms();
 
   async function handleLogout() {
     try {
       await logout();
     } finally {
       destroySocket();
+      clearRooms();
       logoutStore();
       router.push("/login");
       router.refresh();

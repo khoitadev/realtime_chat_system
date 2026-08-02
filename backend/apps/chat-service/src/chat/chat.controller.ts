@@ -28,6 +28,11 @@ export class ChatController {
     return this.chatService.createRoom(req.user.sub, dto);
   }
 
+  @Get('rooms')
+  listJoinedRooms(@Req() req: AuthRequest) {
+    return this.chatService.listJoinedRooms(req.user.sub);
+  }
+
   @Get('rooms/:roomId')
   getRoom(@Req() req: AuthRequest, @Param('roomId') roomId: string) {
     return this.chatService.getRoom(roomId, req.user.sub);

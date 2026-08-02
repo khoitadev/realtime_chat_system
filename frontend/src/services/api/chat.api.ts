@@ -1,5 +1,10 @@
 import { apiClient } from "@/lib/api-client";
-import type { Message, MessagesPage, Room, RoomMember } from "@/types/chat";
+import type { JoinedRoom, Message, MessagesPage, Room, RoomMember } from "@/types/chat";
+
+export async function listJoinedRooms() {
+  const res = await apiClient.get<JoinedRoom[]>("/api/chat/rooms");
+  return res.data;
+}
 
 export async function getRoom(roomId: string) {
   const res = await apiClient.get<Room>(`/api/chat/rooms/${roomId}`);

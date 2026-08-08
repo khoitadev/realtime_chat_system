@@ -91,15 +91,14 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
     await client.indices.create({
       index: MESSAGES_INDEX,
       settings: {
-        // Không set number_of_shards / number_of_replicas — Elastic Serverless từ chối.
-        // Hosted (Docker local) dùng default; Serverless tự quản lý infra.
-        max_ngram_diff: 19,
+        // Serverless: không được set shards/replicas/max_ngram_diff.
+        // Default max_ngram_diff=1 → chỉ min_gram..max_gram cách nhau ≤ 1.
         analysis: {
           tokenizer: {
             message_ngram_tokenizer: {
               type: 'ngram',
               min_gram: 1,
-              max_gram: 20,
+              max_gram: 2,
               token_chars: ['letter', 'digit', 'punctuation', 'symbol'],
             },
           },
@@ -138,7 +137,7 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
         },
       },
     });
-    this.logger.log(`Created index ${MESSAGES_INDEX} (word + ngram)`);
+    this.logger.log(`Created index ${MESSAGES_INDEX} (word + ngram 1-2 + wildcard search)`);
   }
 
   async indexMessage(event: MessageCreatedEvent): Promise<void> {
@@ -191,13 +190,14 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
 
     const limit = Math.min(Math.max(params.limit ?? 20, 1), 50);
     const q = params.query.trim();
+    const wildcardValue = `*${escapeWildcard(q)}*`;
+
     const response = await client.search({
       index: MESSAGES_INDEX,
       size: limit,
       query: {
         bool: {
           should: [
-            // Full-text theo từ (standard analyzer)
             {
               match: {
                 content: {
@@ -207,7 +207,6 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
                 },
               },
             },
-            // Prefix theo cụm từ (vd. "hel" → "hello")
             {
               match_phrase_prefix: {
                 content: {
@@ -216,13 +215,23 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
                 },
               },
             },
-            // Substring / ký tự (ngram) — vd. "ell", "a=", "="
+            // Short char grams (Serverless-safe ngram 1–2)
             {
               match: {
                 'content.ngram': {
                   query: q,
                   operator: 'and',
                   boost: 1,
+                },
+              },
+            },
+            // Longer substring (vd. "ell" trong "hello") — wildcard trên keyword
+            {
+              wildcard: {
+                'content.keyword': {
+                  value: wildcardValue,
+                  case_insensitive: true,
+                  boost: 1.5,
                 },
               },
             },
@@ -274,4 +283,9 @@ export class ElasticsearchService implements OnModuleInit, OnModuleDestroy {
 
     return { items, total };
   }
+}
+
+/** Escape Lucene wildcard meta chars in user input. */
+function escapeWildcard(raw: string): string {
+  return raw.replaceAll(/[\\*?]/g, (ch) => `\\${ch}`);
 }

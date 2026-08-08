@@ -3350,3 +3350,59 @@ Giải thích: Elastic Serverless không có `/_cluster/health` — smoke bằng
 [Các bước tool — không export chi tiết]
 
 ---
+
+## Turn 106
+
+### User
+
+action bị lỗi (Pull on VPS sau persist IMAGE_TAG)
+
+### Assistant
+
+Chẩn đoán: build OK; fail ngay sau ghi IMAGE_TAG/GHCR_PREFIX vào `.env` (sed dễ gãy với `/` trong GHCR_PREFIX hoặc log cắt). Sửa workflow: upsert `.env` bằng grep -v + printf, thêm compose config check + log search-service.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 107
+
+### User
+
+lỗi tiếp (upsert IMAGE_TAG exit 1)
+
+### Assistant
+
+Fail vẫn trong bước ghi `.env`. Đổi sang awk prefix-only (không split `=`), check writable + log whoami; bỏ function grep dễ gãy với set -e.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 108
+
+### User
+
+(empty + Actions awk syntax error screenshot)
+
+### Assistant
+
+Root cause: appleboy `script_stop: true` chèn `DRONE_SSH_PREV_COMMAND_EXIT_CODE` giữa dòng → phá awk đa dòng. Đặt `script_stop: false` + `set -e`; awk một dòng.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 109
+
+### User
+
+(backfill fail) Settings [index.max_ngram_diff] not available in serverless
+
+### Assistant
+
+Bỏ `max_ngram_diff`; ngram 1–2 (giới hạn Serverless); thêm wildcard `content.keyword` cho substring dài. Cần rebuild/deploy chat+search rồi backfill lại.
+
+[Các bước tool — không export chi tiết]
+
+---

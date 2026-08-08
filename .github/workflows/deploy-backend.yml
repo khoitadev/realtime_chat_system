@@ -268,26 +268,30 @@ jobs:
             export IMAGE_TAG
             export GHCR_PREFIX
             echo "==> persist IMAGE_TAG=$IMAGE_TAG GHCR_PREFIX=$GHCR_PREFIX into .env"
-            # Avoid sed (slashes in GHCR_PREFIX / special chars break s|||); rewrite lines safely
-            upsert_env() {
-              key="$1"
-              val="$2"
-              echo "    upsert $key"
-              if [ ! -f .env ]; then
-                echo "Missing .env during upsert"
-                exit 1
-              fi
-              if grep -q "^${key}=" .env; then
-                grep -v "^${key}=" .env > .env.tmp || true
-                printf '%s=%s\n' "$key" "$val" >> .env.tmp
-                mv .env.tmp .env
-              else
-                printf '%s=%s\n' "$key" "$val" >> .env
-              fi
-            }
-            upsert_env IMAGE_TAG "$IMAGE_TAG"
-            upsert_env GHCR_PREFIX "$GHCR_PREFIX"
+            echo "    whoami=$(whoami) pwd=$(pwd)"
+            ls -la .env
+            if [ ! -w .env ]; then
+              echo "ERROR: .env is not writable by $(whoami)"
+              ls -lad .
+              exit 1
+            fi
+            # Prefix-only rewrite — do NOT split on '=' (API keys end with ==)
+            awk -v it="$IMAGE_TAG" -v gp="$GHCR_PREFIX" '
+              /^IMAGE_TAG=/ { print "IMAGE_TAG=" it; seen_it=1; next }
+              /^GHCR_PREFIX=/ { print "GHCR_PREFIX=" gp; seen_gp=1; next }
+              { print }
+              END {
+                if (!seen_it) print "IMAGE_TAG=" it
+                if (!seen_gp) print "GHCR_PREFIX=" gp
+              }
+            ' .env > .env.tmp
+            if [ ! -s .env.tmp ]; then
+              echo "ERROR: .env.tmp empty after awk — aborting to avoid wiping .env"
+              exit 1
+            fi
+            mv .env.tmp .env
             echo "==> .env tag vars OK"
+            grep -E '^(IMAGE_TAG|GHCR_PREFIX)=' .env | sed 's/=.*/=***/'
             echo "==> compose config check"
             docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge config -q
             echo "==> pull images tag=$IMAGE_TAG"

@@ -268,16 +268,28 @@ jobs:
             export IMAGE_TAG
             export GHCR_PREFIX
             echo "==> persist IMAGE_TAG=$IMAGE_TAG GHCR_PREFIX=$GHCR_PREFIX into .env"
-            for pair in "IMAGE_TAG=$IMAGE_TAG" "GHCR_PREFIX=$GHCR_PREFIX"; do
-              key="${pair%%=*}"
-              val="${pair#*=}"
+            # Avoid sed (slashes in GHCR_PREFIX / special chars break s|||); rewrite lines safely
+            upsert_env() {
+              key="$1"
+              val="$2"
+              echo "    upsert $key"
+              if [ ! -f .env ]; then
+                echo "Missing .env during upsert"
+                exit 1
+              fi
               if grep -q "^${key}=" .env; then
-                sed -i.bak "s|^${key}=.*|${key}=${val}|" .env
-                rm -f .env.bak
+                grep -v "^${key}=" .env > .env.tmp || true
+                printf '%s=%s\n' "$key" "$val" >> .env.tmp
+                mv .env.tmp .env
               else
                 printf '%s=%s\n' "$key" "$val" >> .env
               fi
-            done
+            }
+            upsert_env IMAGE_TAG "$IMAGE_TAG"
+            upsert_env GHCR_PREFIX "$GHCR_PREFIX"
+            echo "==> .env tag vars OK"
+            echo "==> compose config check"
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge config -q
             echo "==> pull images tag=$IMAGE_TAG"
             docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge pull
             echo "==> up --no-build --force-recreate"
@@ -285,7 +297,7 @@ jobs:
             echo "==> ps"
             docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge ps
             echo "==> running images"
-            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge ps -q gateway chat-service 2>/dev/null | while read -r cid; do
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge ps -q gateway chat-service search-service 2>/dev/null | while read -r cid; do
               if [ -n "$cid" ]; then
                 docker inspect "$cid" --format '{{.Name}} {{.Config.Image}}'
               fi
@@ -304,5 +316,5 @@ jobs:
               sleep 5
             done
             echo "smoke check failed after retries (need /health 200 and /rooms 401)"
-            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge logs --tail=40 gateway auth-service chat-service
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge logs --tail=40 gateway auth-service chat-service search-service
             exit 1

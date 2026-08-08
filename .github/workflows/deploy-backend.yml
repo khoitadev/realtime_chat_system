@@ -228,7 +228,9 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
-          script_stop: true
+          # IMPORTANT: script_stop injects a shell exit-check after EVERY newline,
+          # which breaks multi-line bash (awk/if/while/functions). Use set -e instead.
+          script_stop: false
           command_timeout: 25m
           envs: BACKEND_DIR,IMAGE_TAG,GHCR_PREFIX,GHCR_TOKEN,GHCR_USER
           script: |
@@ -275,16 +277,8 @@ jobs:
               ls -lad .
               exit 1
             fi
-            # Prefix-only rewrite — do NOT split on '=' (API keys end with ==)
-            awk -v it="$IMAGE_TAG" -v gp="$GHCR_PREFIX" '
-              /^IMAGE_TAG=/ { print "IMAGE_TAG=" it; seen_it=1; next }
-              /^GHCR_PREFIX=/ { print "GHCR_PREFIX=" gp; seen_gp=1; next }
-              { print }
-              END {
-                if (!seen_it) print "IMAGE_TAG=" it
-                if (!seen_gp) print "GHCR_PREFIX=" gp
-              }
-            ' .env > .env.tmp
+            # Single-line awk — safe even if script_stop is re-enabled later
+            awk -v it="$IMAGE_TAG" -v gp="$GHCR_PREFIX" '/^IMAGE_TAG=/ { print "IMAGE_TAG=" it; seen_it=1; next } /^GHCR_PREFIX=/ { print "GHCR_PREFIX=" gp; seen_gp=1; next } { print } END { if (!seen_it) print "IMAGE_TAG=" it; if (!seen_gp) print "GHCR_PREFIX=" gp }' .env > .env.tmp
             if [ ! -s .env.tmp ]; then
               echo "ERROR: .env.tmp empty after awk — aborting to avoid wiping .env"
               exit 1

@@ -34,6 +34,20 @@ export interface MessagesPage {
   nextCursor: string | null;
 }
 
+export interface MessageSearchHit {
+  messageId: string;
+  roomId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
+  highlight?: string;
+}
+
+export interface MessageSearchPage {
+  items: MessageSearchHit[];
+  total: number;
+}
+
 export interface RoomMember {
   userId: string;
 }

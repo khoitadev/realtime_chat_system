@@ -40,15 +40,19 @@ export class RabbitMqService implements OnModuleDestroy {
 
     await ch.assertQueue(Queues.NOTIFICATION, queueOptions);
     await ch.assertQueue(Queues.ANALYTICS, queueOptions);
+    await ch.assertQueue(Queues.SEARCH, queueOptions);
     await ch.assertQueue(Queues.NOTIFICATION_DLQ, { durable: true });
     await ch.assertQueue(Queues.ANALYTICS_DLQ, { durable: true });
+    await ch.assertQueue(Queues.SEARCH_DLQ, { durable: true });
 
     await ch.bindQueue(Queues.NOTIFICATION, CHAT_EXCHANGE, RoutingKeys.MESSAGE_CREATED);
     await ch.bindQueue(Queues.ANALYTICS, CHAT_EXCHANGE, RoutingKeys.MESSAGE_CREATED);
+    await ch.bindQueue(Queues.SEARCH, CHAT_EXCHANGE, RoutingKeys.MESSAGE_CREATED);
     await ch.bindQueue(Queues.ANALYTICS, CHAT_EXCHANGE, RoutingKeys.MESSAGE_READ);
     await ch.bindQueue(Queues.NOTIFICATION, CHAT_EXCHANGE, RoutingKeys.NOTIFICATION_PUSH);
     await ch.bindQueue(Queues.NOTIFICATION_DLQ, 'chat.dlx', 'notification.dlq');
     await ch.bindQueue(Queues.ANALYTICS_DLQ, 'chat.dlx', 'analytics.dlq');
+    await ch.bindQueue(Queues.SEARCH_DLQ, 'chat.dlx', 'search.dlq');
   }
 
   async publish(routingKey: string, payload: unknown): Promise<boolean> {

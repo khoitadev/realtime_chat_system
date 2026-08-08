@@ -2,7 +2,7 @@
 
 > File này ghi lại cuộc trò chuyện Cursor về **frontend** và tích hợp hệ thống.
 > Transcript nguồn: `C:/Users/Lenovo/.cursor/projects/e-workspace-realtime-chat-system/agent-transcripts/c0621eda-b212-481f-bf76-c3f95be0a5cc/c0621eda-b212-481f-bf76-c3f95be0a5cc.jsonl`
-> Cập nhật lần cuối: 2026-06-13T17:30:00.000Z
+> Cập nhật lần cuối: 2026-08-08T09:18:00.000Z
 >
 > **Phạm vi:** frontend + tích hợp. Log chung → `conversation.md` (root). Log backend → `backend/conversation.md`.
 >
@@ -1008,5 +1008,146 @@ Tạo file tương tự SOURCE_GUIDE backend cho source frontend.
 ### Assistant
 
 Tạo `frontend/docs/SOURCE_GUIDE.md`: kiến trúc BFF + WS, cấu trúc thư mục, App Router, Route Handlers `/api/*`, auth/cookies/refresh, services, WebSocket (SocketProvider, useRoomSocket, useGlobalSocketEvents), TanStack Query + message-cache, Zustand stores, components (RoomView, ChatShell), luồng Mermaid, bảng tra cứu; link trong `frontend/README.md`.
+
+---
+
+## Turn 21
+
+### User
+
+tôi muốn backend chỉ chạy backend còn frontend chỉ chạy frontend
+
+### Assistant
+
+FE tách khỏi profile `apps`; thêm `frontend/docker-compose.yml` chạy riêng; prod khuyến nghị Vercel. Cập nhật README frontend.
+
+---
+
+## Turn 22
+
+### User
+
+Deploy frontend lên Vercel (implement plan)
+
+### Assistant
+
+Caddy expose chat REST cho BFF; docs Vercel env = `https://api.khoita.io.vn`. Checklist Import Root=`frontend` + 5 env + smoke.
+
+---
+
+## Turn 23
+
+### User
+
+không gọi sang https://api.khoita.io.vn
+
+### Assistant
+
+Browser gọi `app.khoita.io.vn/api/*` là đúng (BFF). Gọi `api.khoita.io.vn` là server-side, không hiện Network tab. 500 = BFF lỗi (thường thiếu GATEWAY_URL runtime). Chưa sửa code — hướng dẫn Redeploy + xem logs.
+
+---
+
+## Turn 24
+
+### User
+
+mọi thứ đã hoạt động tốt đẹp
+
+### Assistant
+
+Xác nhận FE Vercel + API hoạt động ổn.
+
+---
+
+## Turn 25
+
+### User
+
+tạo 2 file md hướng dẫn deploy A→Z backend và frontend
+
+### Assistant
+
+Tạo `frontend/DEPLOY.md` (Vercel, 5 env, BFF, troubleshooting) + link README.
+
+---
+
+## Turn 26
+
+### User
+
+giao diện chưa được reponsive cho máy tính bảng và mobile. Bạn cần làm nó
+
+### Assistant
+
+Làm responsive layout kiểu messenger: mobile ẩn sidebar khi vào phòng (nút back); tablet/desktop giữ sidebar; members → sheet dưới xl, panel cạnh từ xl; compact header/input/nút; dialog & viewport/safe-area; touch target room list.
+
+---
+
+## Turn 27
+
+### User
+
+chỗ hiện room đang hơi bị lệch tôi cần sửa để đồng bộ với nút join trên màn mobile
+
+### Assistant
+
+Bỏ `pr-3` thừa trong `ScrollArea` của `room-list.tsx` — danh sách phòng đang hẹp hơn nút Join; căn lại cùng `px-3` với nút Create/Join.
+
+---
+
+
+## Turn 28
+
+### User
+
+sửa code để đồng bộ trên điện thoại
+
+### Assistant
+
+Sidebar phòng giờ sync từ `GET /rooms` (membership DB) khi vào chat: FE `useSyncJoinedRooms` + `syncFromServer` (giữ unread/preview local). Clear rooms khi logout. Cùng account trên phone sẽ thấy đủ phòng đã join.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 100
+
+### User
+
+làm thêm chức năng search trên frontend
+
+### Assistant
+
+Thêm UI search tin trong phòng: `MessageSearchDialog` trên header RoomView, API `searchRoomMessages`, hook debounce TanStack Query, highlight ES; typecheck OK.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 101
+
+### User
+
+lỗi khi tối nhập dấu "="
+
+### Assistant
+
+Fix glitch `=` trên search UI: Geist Mono ligature + `calt` từ body — tắt ligatures trên MessageSearchDialog; tách query empty-state khỏi curly quotes.
+
+[Các bước tool — không export chi tiết]
+
+---
+
+## Turn 102
+
+### User
+
+tôi muốn search theo từ, ký tự
+
+### Assistant
+
+Backend ngram search (từ + ký tự); FE cập nhật placeholder. Cần backfill lại sau recreate index.
+
+[Các bước tool — không export chi tiết]
 
 ---

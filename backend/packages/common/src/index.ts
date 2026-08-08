@@ -6,6 +6,9 @@ export * from './rabbitmq/rabbitmq.module';
 export * from './rabbitmq/rabbitmq.service';
 export * from './redis/redis.module';
 export * from './redis/redis.service';
+export * from './elasticsearch/elasticsearch.module';
+export * from './elasticsearch/elasticsearch.service';
+
 export * from './logger/logger.module';
 export * from './metrics/metrics.module';
 export * from './metrics/metrics.controller';

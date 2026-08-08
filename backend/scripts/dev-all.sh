@@ -30,6 +30,7 @@ start_one "auth"         "@app/auth-service"         3001
 start_one "chat"         "@app/chat-service"         3002
 start_one "notification" "@app/notification-service" 3003
 start_one "analytics"    "@app/analytics-service"    3004
+start_one "search"       "@app/search-service"       3006
 start_one "gateway"      "@app/gateway"              3000
 
 echo ""
@@ -37,6 +38,7 @@ echo "All services starting in background."
 echo "  PIDs: $PID_FILE"
 echo "  Logs: $LOG_DIR/*.log"
 echo ""
+echo "  (Search needs ES: pnpm docker:search  then ELASTICSEARCH_NODE in .env)"
 echo "  tail -f logs/gateway.log"
 echo "  curl http://localhost:3001/health"
 echo ""

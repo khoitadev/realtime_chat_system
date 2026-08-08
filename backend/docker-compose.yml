@@ -119,6 +119,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-long-random-string}
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+      ELASTICSEARCH_NODE: ${ELASTICSEARCH_NODE:-}
+      ELASTICSEARCH_API_KEY: ${ELASTICSEARCH_API_KEY:-}
+      ELASTICSEARCH_USERNAME: ${ELASTICSEARCH_USERNAME:-}
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD:-}
     ports:
       - '3002:3002'
     depends_on:
@@ -175,6 +179,74 @@ services:
     networks:
       - backend-net
 
+  search-service:
+    profiles: [apps]
+    image: ${GHCR_PREFIX:-ghcr.io/khoitadev/realtime_chat_system}/search-service:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.search-service
+    container_name: chat-search-service
+    env_file: .env
+    environment:
+      SEARCH_SERVICE_PORT: 3006
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-chat}:${RABBITMQ_PASSWORD:-chat_secret}@rabbitmq:5672
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-use-long-random-string}
+      ELASTICSEARCH_NODE: ${ELASTICSEARCH_NODE:-http://elasticsearch:9200}
+      ELASTICSEARCH_API_KEY: ${ELASTICSEARCH_API_KEY:-}
+      ELASTICSEARCH_USERNAME: ${ELASTICSEARCH_USERNAME:-}
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD:-}
+    ports:
+      - '3006:3006'
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  # Elasticsearch + Kibana — local learning only (profile `search`). Do NOT run on Lightsail 2 GB.
+  elasticsearch:
+    profiles: [search]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: chat-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - '${ELASTICSEARCH_PORT:-9200}:9200'
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - backend-net
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://localhost:9200/_cluster/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  kibana:
+    profiles: [search]
+    image: docker.elastic.co/kibana/kibana:8.15.0
+    container_name: chat-kibana
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - xpack.security.enabled=false
+    ports:
+      - '${KIBANA_PORT:-5601}:5601'
+    networks:
+      - backend-net
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://localhost:5601/api/status || exit 1']
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
   # Next.js UI — optional; NOT part of profile `apps` (FE = Vercel / pnpm / profile `frontend`)
   frontend:
     profiles: [frontend]
@@ -230,3 +302,4 @@ volumes:
   rabbitmq_data:
   caddy_data:
   caddy_config:
+  es_data:

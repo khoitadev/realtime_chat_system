@@ -20,9 +20,17 @@ export const authEnvSchema = z.object({
   AUTH_SERVICE_PORT: z.coerce.number().default(3001),
 });
 
+const elasticsearchEnv = {
+  ELASTICSEARCH_NODE: z.string().optional(),
+  ELASTICSEARCH_API_KEY: z.string().optional(),
+  ELASTICSEARCH_USERNAME: z.string().optional(),
+  ELASTICSEARCH_PASSWORD: z.string().optional(),
+};
+
 export const chatEnvSchema = baseSchema.extend({
   CHAT_DATABASE_URL: z.string(),
   CHAT_SERVICE_PORT: z.coerce.number().default(3002),
+  ...elasticsearchEnv,
 });
 
 export const gatewayEnvSchema = baseSchema.extend({
@@ -41,9 +49,18 @@ export const analyticsEnvSchema = baseSchema.extend({
   ANALYTICS_SERVICE_PORT: z.coerce.number().default(3004),
 });
 
+export const searchEnvSchema = baseSchema.extend({
+  SEARCH_SERVICE_PORT: z.coerce.number().default(3006),
+  ELASTICSEARCH_NODE: z.string().min(1),
+  ELASTICSEARCH_API_KEY: z.string().optional(),
+  ELASTICSEARCH_USERNAME: z.string().optional(),
+  ELASTICSEARCH_PASSWORD: z.string().optional(),
+});
+
 export type AuthEnv = z.infer<typeof authEnvSchema>;
 export type ChatEnv = z.infer<typeof chatEnvSchema>;
 export type GatewayEnv = z.infer<typeof gatewayEnvSchema>;
+export type SearchEnv = z.infer<typeof searchEnvSchema>;
 
 export function parseEnv<T extends z.ZodTypeAny>(schema: T): z.infer<T> {
   const result = schema.safeParse(process.env);

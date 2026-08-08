@@ -3,10 +3,11 @@ import {
   Injectable,
   NotFoundException,
   OnModuleInit,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import type { MessageCreatedEvent, MessageReadEvent } from '@pkg/contracts';
 import { RoutingKeys } from '@pkg/contracts';
-import { RabbitMqService, RedisService } from '@pkg/common';
+import { ElasticsearchService, RabbitMqService, RedisService } from '@pkg/common';
 import { Prisma } from '../../generated/prisma';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoomDto } from './dto/create-room.dto';
@@ -18,6 +19,7 @@ export class ChatService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly rabbit: RabbitMqService,
     private readonly redis: RedisService,
+    private readonly elasticsearch: ElasticsearchService,
   ) {}
 
   async onModuleInit() {
@@ -144,6 +146,68 @@ export class ChatService implements OnModuleInit {
 
     const reversedItems = items.toReversed();
     return { items: reversedItems, nextCursor };
+  }
+
+  async searchRoomMessages(
+    roomId: string,
+    userId: string,
+    query: string,
+    limit = 20,
+  ) {
+    await this.assertMember(roomId, userId);
+    if (!this.elasticsearch.isEnabled()) {
+      throw new ServiceUnavailableException('Elasticsearch is not configured');
+    }
+    return this.elasticsearch.searchMessages({
+      query,
+      roomIds: [roomId],
+      limit,
+    });
+  }
+
+  async searchJoinedMessages(userId: string, query: string, limit = 20) {
+    if (!this.elasticsearch.isEnabled()) {
+      throw new ServiceUnavailableException('Elasticsearch is not configured');
+    }
+    const memberships = await this.prisma.roomMember.findMany({
+      where: { userId },
+      select: { roomId: true },
+    });
+    const roomIds = memberships.map((m) => m.roomId);
+    return this.elasticsearch.searchMessages({ query, roomIds, limit });
+  }
+
+  async backfillSearchIndex(batchSize = 200): Promise<{ indexed: number }> {
+    if (!this.elasticsearch.isEnabled()) {
+      throw new ServiceUnavailableException('Elasticsearch is not configured');
+    }
+    await this.elasticsearch.ensureMessagesIndex();
+
+    let indexed = 0;
+    let cursor: string | undefined;
+    for (;;) {
+      const messages = await this.prisma.message.findMany({
+        take: batchSize,
+        ...(cursor
+          ? { skip: 1, cursor: { id: cursor } }
+          : {}),
+        orderBy: { id: 'asc' },
+      });
+      if (messages.length === 0) break;
+
+      const events: MessageCreatedEvent[] = messages.map((message) => ({
+        messageId: message.id,
+        roomId: message.roomId,
+        senderId: message.senderId,
+        content: message.content,
+        createdAt: message.createdAt.toISOString(),
+      }));
+      indexed += await this.elasticsearch.bulkIndexMessages(events);
+      cursor = messages.at(-1)?.id;
+      if (messages.length < batchSize) break;
+    }
+
+    return { indexed };
   }
 
   async sendMessage(roomId: string, userId: string, dto: SendMessageDto) {

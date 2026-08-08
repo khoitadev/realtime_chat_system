@@ -1,0 +1,18 @@
+FROM node:20-alpine AS builder
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY apps/search-service ./apps/search-service
+RUN pnpm install --frozen-lockfile=false
+RUN pnpm --filter @pkg/contracts build && pnpm --filter @pkg/config build && pnpm --filter @pkg/common build
+RUN pnpm --filter @app/search-service build
+RUN pnpm --filter @app/search-service deploy --prod /deploy \
+  && cp -R /app/apps/search-service/dist /deploy/dist
+
+FROM node:20-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /deploy ./
+EXPOSE 3006
+CMD ["node", "dist/main.js"]

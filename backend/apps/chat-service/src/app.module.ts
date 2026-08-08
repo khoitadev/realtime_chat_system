@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import {
   AppLoggerModule,
   CorrelationMiddleware,
+  ElasticsearchModule,
   HealthModule,
   JwtStrategy,
   MetricsModule,
@@ -27,6 +28,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     RabbitMqModule,
     RedisModule,
+    ElasticsearchModule,
     ChatModule,
   ],
   providers: [JwtStrategy, ShutdownService],

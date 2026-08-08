@@ -13,6 +13,7 @@ import { ChatInput } from "@/components/chat/chat-input";
 import { RoomMembers } from "@/components/chat/room-members";
 import { InviteRoomActions } from "@/components/chat/invite-room-actions";
 import { MembersSheet } from "@/components/chat/members-sheet";
+import { MessageSearchDialog } from "@/components/chat/message-search-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth.store";
 import { useRoomsStore } from "@/stores/rooms.store";
@@ -73,6 +74,7 @@ export function RoomView({ roomId }: Readonly<RoomViewProps>) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <MessageSearchDialog roomId={roomId} />
           <MembersSheet roomId={roomId} />
           {isRoomOwner && (
             <RenameRoomDialog roomId={roomId} currentName={room?.name} />

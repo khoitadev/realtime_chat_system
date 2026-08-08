@@ -33,15 +33,123 @@ Vercel (frontend, $0)
 
 ---
 
-## Bước 3b — Elastic Cloud (search — khi bật message search)
+## Bước 3b — Elastic Cloud (ES + Kibana — **bắt buộc cho search prod**)
 
-- [ ] Tạo deployment Elastic Cloud (trial/paid) gần region VPS
-- [ ] Lấy `ELASTICSEARCH_NODE` + API key → `.env` trên VPS
-- [ ] **Không** `docker compose --profile search` trên Lightsail 2 GB
-- [ ] Kibana Cloud chỉ dùng debug (không public qua Caddy)
-- [ ] Smoke sau deploy: `GET /rooms/:roomId/messages/search?q=...` với JWT
+**Không** cài Elasticsearch/Kibana container trên Lightsail 2 GB. App Nest chỉ là **client** → URL managed.
 
-Xem chi tiết: `docs/ELASTICSEARCH-INTEGRATION.md`.
+### 3b.1 Tạo deployment
+
+- [ ] Mở https://cloud.elastic.co → Sign up / Log in (trial ~14 ngày, thường **không** cần thẻ lúc đầu)
+- [ ] **Create deployment**
+  - Cloud provider: **AWS** (gần Lightsail)
+  - Region: **Asia Pacific (Singapore)** nếu có — hoặc region gần VPS nhất
+  - Hardware: profile nhỏ nhất / trial default (đủ học + MVP)
+  - Version: **8.x** (khớp client `@elastic/elasticsearch` ^8)
+- [ ] Lưu **elastic user password** hiện **một lần** lúc tạo (hoặc dùng API key bên dưới — khuyến nghị API key)
+- [ ] Đợi deployment **green** / healthy
+
+**Xong → báo:** region + tên deployment.
+
+### 3b.2 Lấy endpoint Elasticsearch
+
+Trong Elastic Cloud → deployment của bạn:
+
+- [ ] Copy **Elasticsearch endpoint** (HTTPS), dạng:
+  - `https://<id>.es.<region>.gcp.cloud.es.io` hoặc `…aws.elastic-cloud.com:443`
+- [ ] **Không** dùng Kibana URL (`….kb.…`) làm `ELASTICSEARCH_NODE`
+
+Gán vào `.env` (máy local test / VPS):
+
+```env
+ELASTICSEARCH_NODE=https://YOUR_DEPLOYMENT.es.REGION.PROVIDER.elastic-cloud.com
+```
+
+Smoke từ máy có mạng ra ngoài:
+
+```bash
+# Serverless: KHÔNG dùng /_cluster/health (410). Dùng GET /
+curl -s -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" \
+  "$ELASTICSEARCH_NODE/"
+# Kỳ vọng JSON có "tagline" / "version" (build_flavor có thể là serverless)
+
+curl -s -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" \
+  "$ELASTICSEARCH_NODE/_cat/indices?v"
+```
+
+### 3b.3 Tạo API key (cho Nest — khuyến nghị)
+
+Trong deployment → **Open Kibana** → **Stack Management** → **Security** → **API keys** → **Create API key**:
+
+- [ ] Name: `realtime-chat-search` (hoặc tương tự)
+- [ ] Quyền: đủ index/search trên index `messages` (hoặc All nếu trial / học)
+- [ ] Copy **encoded** API key (chỉ hiện một lần) → secret store
+
+```env
+ELASTICSEARCH_API_KEY=base64_encoded_key_here
+# Không cần USERNAME/PASSWORD nếu đã có API key
+```
+
+Auth trong code: `@pkg/common` ElasticsearchService dùng `auth: { apiKey }` khi có `ELASTICSEARCH_API_KEY`.
+
+### 3b.4 Gắn vào VPS `.env` + recreate apps
+
+Trên VPS `backend/.env` (hoặc `.env.managed` đã merge) thêm:
+
+```env
+ELASTICSEARCH_NODE=https://...
+ELASTICSEARCH_API_KEY=...
+SEARCH_SERVICE_PORT=3006
+```
+
+- [ ] **Không** chạy `docker compose --profile search` trên VPS
+- [ ] Recreate ít nhất `chat-service` + `search-service` (cần image đã có search):
+
+```bash
+cd ~/realtime-chat-system/backend   # hoặc path VPS của bạn
+docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+  --profile apps --profile edge up -d --force-recreate chat-service search-service
+docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+  --profile apps logs -f --tail=80 search-service
+```
+
+Log kỳ vọng: `Elasticsearch connected (...)` và `Created index messages` (hoặc index đã có).
+
+### 3b.5 Backfill tin cũ trên prod
+
+Chạy **một lần** sau khi ES Cloud OK (từ máy có `CHAT_DATABASE_URL` prod + `ELASTICSEARCH_*`, hoặc exec vào chat container):
+
+```bash
+# Ví dụ trên VPS — env đã có trong container
+docker compose -f docker-compose.yml -f docker-compose.managed.yml \
+  --profile apps exec chat-service node dist/backfill-search.js
+```
+
+Hoặc từ máy dev (trỏ `.env` managed + ES Cloud), **cẩn thận** chỉ khi URL DB/ES đúng prod:
+
+```bash
+cd backend
+pnpm --filter @app/chat-service backfill:search
+```
+
+### 3b.6 Smoke search prod
+
+```bash
+# Health ES — Serverless: GET / (không dùng /_cluster/health → 410)
+curl -s -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" \
+  "$ELASTICSEARCH_NODE/"
+
+curl -s -H "Authorization: ApiKey $ELASTICSEARCH_API_KEY" \
+  "$ELASTICSEARCH_NODE/messages/_count"
+
+# API app (JWT user là member room)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://api.YOUR_DOMAIN/rooms/$ROOM_ID/messages/search?q=hello"
+```
+
+- [ ] UI Vercel: Search trong phòng → có hits
+- [ ] Kibana Cloud → Discover / Dev Tools chỉ để debug — **không** public qua Caddy
+
+**Xong → báo:** `ELASTICSEARCH_NODE` (host only, không paste API key) + search smoke OK.
 
 ---
 

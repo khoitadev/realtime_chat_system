@@ -1,5 +1,12 @@
 import { apiClient } from "@/lib/api-client";
-import type { JoinedRoom, Message, MessagesPage, Room, RoomMember } from "@/types/chat";
+import type {
+  JoinedRoom,
+  Message,
+  MessageSearchPage,
+  MessagesPage,
+  Room,
+  RoomMember,
+} from "@/types/chat";
 
 export async function listJoinedRooms() {
   const res = await apiClient.get<JoinedRoom[]>("/api/chat/rooms");
@@ -30,6 +37,14 @@ export async function getMessages(roomId: string, cursor?: string, limit = 20) {
   const res = await apiClient.get<MessagesPage>(`/api/chat/rooms/${roomId}/messages`, {
     params: { cursor, limit },
   });
+  return res.data;
+}
+
+export async function searchRoomMessages(roomId: string, q: string, limit = 20) {
+  const res = await apiClient.get<MessageSearchPage>(
+    `/api/chat/rooms/${roomId}/messages/search`,
+    { params: { q, limit } },
+  );
   return res.data;
 }
 

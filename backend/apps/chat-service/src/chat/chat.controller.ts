@@ -15,6 +15,7 @@ import type { JwtPayload } from '@pkg/contracts';
 type AuthRequest = { user: JwtPayload };
 import { ChatService } from './chat.service';
 import { CreateRoomDto } from './dto/create-room.dto';
+import { parseSearchQuery } from './dto/search-messages.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 
@@ -52,6 +53,22 @@ export class ChatController {
     return this.chatService.joinRoom(roomId, req.user.sub);
   }
 
+  @Get('rooms/:roomId/messages/search')
+  searchRoomMessages(
+    @Req() req: AuthRequest,
+    @Param('roomId') roomId: string,
+    @Query('q') q?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsed = parseSearchQuery(q, limit);
+    return this.chatService.searchRoomMessages(
+      roomId,
+      req.user.sub,
+      parsed.q,
+      parsed.limit,
+    );
+  }
+
   @Get('rooms/:roomId/messages')
   getMessages(
     @Req() req: AuthRequest,
@@ -64,6 +81,20 @@ export class ChatController {
       req.user.sub,
       cursor,
       limit ? Number.parseInt(limit, 10) : 20,
+    );
+  }
+
+  @Get('messages/search')
+  searchJoinedMessages(
+    @Req() req: AuthRequest,
+    @Query('q') q?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsed = parseSearchQuery(q, limit);
+    return this.chatService.searchJoinedMessages(
+      req.user.sub,
+      parsed.q,
+      parsed.limit,
     );
   }
 

@@ -4,10 +4,11 @@ Kiến trúc mục tiêu:
 
 ```
 Vercel (frontend, $0)
-    → VPS: gateway + auth + chat + notification + analytics (+ Caddy)
+    → VPS: gateway + auth + chat + notification + analytics + search (+ Caddy)
          → Aiven PostgreSQL (3 DB)
          → Redis Cloud
          → CloudAMQP
+         → Elastic Cloud (ES + Kibana)  ← search index (không chạy ES trên VPS 2 GB)
 ```
 
 Đánh dấu `[x]` khi xong. Làm **theo thứ tự**.
@@ -29,6 +30,18 @@ Vercel (frontend, $0)
 ## Bước 3 — CloudAMQP (RabbitMQ)
 
 - [x] CloudAMQP Little Lemur + `RABBITMQ_URL` (user xác nhận đã xong)
+
+---
+
+## Bước 3b — Elastic Cloud (search — khi bật message search)
+
+- [ ] Tạo deployment Elastic Cloud (trial/paid) gần region VPS
+- [ ] Lấy `ELASTICSEARCH_NODE` + API key → `.env` trên VPS
+- [ ] **Không** `docker compose --profile search` trên Lightsail 2 GB
+- [ ] Kibana Cloud chỉ dùng debug (không public qua Caddy)
+- [ ] Smoke sau deploy: `GET /rooms/:roomId/messages/search?q=...` với JWT
+
+Xem chi tiết: `docs/ELASTICSEARCH-INTEGRATION.md`.
 
 ---
 
@@ -151,11 +164,13 @@ Push `main` + đổi `backend/**` → workflow **Deploy backend**:
 1. Job **Detect** — chỉ service đổi (hoặc **all** nếu `packages/` / lockfile / workflow / `workflow_dispatch`)
 2. Job **Build** — build+push GHCR cho service đổi  
 3. Job **Retag** — service không đổi: trỏ tag `sha-…` vào `:latest` sẵn có (không build lại)
-4. Job **Pull on VPS** → login → `compose pull` → `up -d --no-build` → health retry
+4. Job **Pull on VPS** → login → ghi `IMAGE_TAG`/`GHCR_PREFIX` vào `.env` → `compose pull` → `up -d --no-build --force-recreate` → smoke `/health` **200** và `/rooms` **401**
 
 Lần đầu / khi chưa có `:latest`: dùng **Actions → Run workflow** (force build all).
 
 Local vẫn dùng `compose --build` (`IMAGE_TAG` mặc định `local`).
+
+CD **ghi đè** `IMAGE_TAG` và `GHCR_PREFIX` trong `backend/.env` mỗi lần deploy để compose luôn trỏ đúng tag vừa build.
 
 ### Secrets (Environment **production**)
 

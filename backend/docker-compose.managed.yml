@@ -1,11 +1,11 @@
 # Managed infra (Aiven / Redis Cloud / CloudAMQP) — no local Postgres/Redis/RabbitMQ/frontend.
 # Usage (from backend/):
 #   Local / first boot:  docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge up -d --build
-#   CD (VPS):            IMAGE_TAG=sha-... GHCR_PREFIX=ghcr.io/... compose pull && up -d --no-build
+#   CD (VPS):            IMAGE_TAG=sha-... GHCR_PREFIX=ghcr.io/... compose pull && up -d --no-build --force-recreate
 #
 # Requires .env with AUTH_DATABASE_URL, CHAT_DATABASE_URL, ANALYTICS_DATABASE_URL,
 # REDIS_URL, RABBITMQ_URL, JWT_SECRET, API_HOST.
-# CD also needs IMAGE_TAG + docker login ghcr.io (see docs/DEPLOY-STEPS.md Bước 9).
+# CD writes IMAGE_TAG + GHCR_PREFIX into .env, then docker login ghcr.io (see docs/DEPLOY-STEPS.md Bước 9).
 #
 # Frontend is profile `frontend` in the base file — never started by `apps` / `edge`.
 

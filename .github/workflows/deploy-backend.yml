@@ -4,6 +4,9 @@
 #   VPS_HOST, VPS_USER, VPS_SSH_KEY, GHCR_TOKEN (read:packages)
 #   Optional: VPS_BACKEND_PATH (absolute), GHCR_USER
 #
+# VPS deploy: upsert IMAGE_TAG/GHCR_PREFIX into .env, pull, up --force-recreate,
+# smoke /health=200 and /rooms=401.
+#
 # Local: IMAGE_TAG defaults to "local"; keep using compose --build.
 
 name: Deploy backend
@@ -78,6 +81,9 @@ jobs:
             analytics-service:
               - 'backend/apps/analytics-service/**'
               - 'backend/infrastructure/docker/Dockerfile.analytics-service'
+            search-service:
+              - 'backend/apps/search-service/**'
+              - 'backend/infrastructure/docker/Dockerfile.search-service'
 
       - name: Plan build vs retag
         id: plan
@@ -90,6 +96,7 @@ jobs:
           CHAT: ${{ steps.filter.outputs.chat-service }}
           NOTIF: ${{ steps.filter.outputs.notification-service }}
           ANALYTICS: ${{ steps.filter.outputs.analytics-service }}
+          SEARCH: ${{ steps.filter.outputs.search-service }}
         run: |
           python3 <<'PY'
           import json, os
@@ -99,6 +106,7 @@ jobs:
             {"service": "chat-service", "dockerfile": "infrastructure/docker/Dockerfile.chat-service", "flag": "CHAT"},
             {"service": "notification-service", "dockerfile": "infrastructure/docker/Dockerfile.notification-service", "flag": "NOTIF"},
             {"service": "analytics-service", "dockerfile": "infrastructure/docker/Dockerfile.analytics-service", "flag": "ANALYTICS"},
+            {"service": "search-service", "dockerfile": "infrastructure/docker/Dockerfile.search-service", "flag": "SEARCH"},
           ]
           force_all = (
             os.environ.get("EVENT_NAME") == "workflow_dispatch"
@@ -259,24 +267,42 @@ jobs:
             git clean -fd -e .env -e certs -e certs/ca.pem
             export IMAGE_TAG
             export GHCR_PREFIX
+            echo "==> persist IMAGE_TAG=$IMAGE_TAG GHCR_PREFIX=$GHCR_PREFIX into .env"
+            for pair in "IMAGE_TAG=$IMAGE_TAG" "GHCR_PREFIX=$GHCR_PREFIX"; do
+              key="${pair%%=*}"
+              val="${pair#*=}"
+              if grep -q "^${key}=" .env; then
+                sed -i.bak "s|^${key}=.*|${key}=${val}|" .env
+                rm -f .env.bak
+              else
+                printf '%s=%s\n' "$key" "$val" >> .env
+              fi
+            done
             echo "==> pull images tag=$IMAGE_TAG"
             docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge pull
-            echo "==> up --no-build"
-            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge up -d --no-build --remove-orphans
+            echo "==> up --no-build --force-recreate"
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge up -d --no-build --force-recreate --remove-orphans
             echo "==> ps"
             docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge ps
-            echo "==> health"
+            echo "==> running images"
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge ps -q gateway chat-service 2>/dev/null | while read -r cid; do
+              if [ -n "$cid" ]; then
+                docker inspect "$cid" --format '{{.Name}} {{.Config.Image}}'
+              fi
+            done
+            echo "==> smoke /health=200 and /rooms=401"
             i=1
             while [ "$i" -le 36 ]; do
-              code=$(curl -sS -o /dev/null -w "%{http_code}" https://api.khoita.io.vn/health || echo 000)
-              echo "attempt $i: HTTP $code"
-              if [ "$code" = "200" ]; then
-                echo "healthy"
+              health=$(curl -sS -o /dev/null -w "%{http_code}" https://api.khoita.io.vn/health || echo 000)
+              rooms=$(curl -sS -o /dev/null -w "%{http_code}" https://api.khoita.io.vn/rooms || echo 000)
+              echo "attempt $i: health=$health rooms=$rooms"
+              if [ "$health" = "200" ] && [ "$rooms" = "401" ]; then
+                echo "healthy (gateway + chat-service)"
                 exit 0
               fi
               i=$((i + 1))
               sleep 5
             done
-            echo "health check failed after retries"
-            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge logs --tail=40 gateway auth-service
+            echo "smoke check failed after retries (need /health 200 and /rooms 401)"
+            docker compose -f docker-compose.yml -f docker-compose.managed.yml --profile apps --profile edge logs --tail=40 gateway auth-service chat-service
             exit 1

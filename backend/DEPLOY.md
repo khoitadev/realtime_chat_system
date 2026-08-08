@@ -78,6 +78,7 @@ sudo usermod -aG docker $USER
 # logout / login SSH lại
 docker --version && docker compose version
 
+# swap 2 GB
 sudo fallocate -l 2G /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
@@ -192,7 +193,9 @@ push main (backend/**)
   → Detect service đổi
   → Build image đổi → ghcr.io/<owner>/<repo>/<service>:sha-…
   → Retag service không đổi (:latest → sha-…)
-  → SSH VPS: git reset → docker login → compose pull → up --no-build → health retry
+  → SSH VPS: git reset → docker login → ghi IMAGE_TAG/GHCR_PREFIX vào .env
+    → compose pull → up --no-build --force-recreate
+    → smoke /health=200 và /rooms=401
 ```
 
 ### 7.1 Secrets — Environment **production**
@@ -233,7 +236,9 @@ Actions → **Deploy backend** → **Run workflow** (khi chưa có tag `:latest`
 - Tab **Actions** → workflow **Deploy backend** (xanh/đỏ)  
 - GitHub **không** có UI “pipeline stages” kiểu GitLab — chỉ có workflow + jobs  
 
-Sau deploy: `curl -sI https://api.khoita.io.vn/health` → 200.
+Sau deploy:
+- `curl -sI https://api.khoita.io.vn/health` → **200**
+- `curl -sI https://api.khoita.io.vn/rooms` → **401** (không 404/502 — chứng tỏ chat-service image mới)
 
 ### 7.5 VPS phải `git fetch` được
 
@@ -268,6 +273,7 @@ docker compose -f docker-compose.yml -f docker-compose.managed.yml \
 | Chỉ Caddy Up, Nest exit | Thiếu env / module / Prisma — xem `logs auth-service` |
 | Login/register 500 + TLS cert chain | Thiếu `ca.pem` / `NODE_EXTRA_CA_CERTS` |
 | `curl /health` 502 ngay sau up | Nest chưa ready — đợi / health retry (CD đã retry) |
+| CD xanh nhưng `GET /rooms` 404 | Image chat cũ — CD mới force-recreate + smoke 401; kiểm tra Actions log `Config.Image` |
 | Actions `missing server host` | Secret không ở Environment production / thiếu `VPS_HOST` |
 | `ghcr.io … denied` / pull unauthorized | PAT sai hoặc Fine-grained; tạo lại classic `write:packages` |
 | `cd: No such file` trên CD | `VPS_BACKEND_PATH` sai hoặc dùng `~` |
@@ -279,6 +285,7 @@ docker compose -f docker-compose.yml -f docker-compose.managed.yml \
 ## 10. Checklist “đã xong”
 
 - [ ] `https://api.khoita.io.vn/health` → 200  
+- [ ] `https://api.khoita.io.vn/rooms` → **401** (không 404/502)  
 - [ ] Register/login qua frontend hoạt động  
 - [ ] Chat REST (`/rooms`) không 404 Caddy  
 - [ ] Actions Deploy backend xanh ít nhất 1 lần  

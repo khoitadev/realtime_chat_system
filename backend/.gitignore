@@ -1,6 +1,7 @@
 node_modules/
 dist/
-apps/*/generated/
+apps/**/generated/
+apps/**/src/generated/
 .env
 *.log
 .DS_Store
@@ -10,3 +11,10 @@ coverage/
 .dev-pids
 logs/
 docs/
+DEPLOY*.md
+conversation.md
+design.md
+certs/*.pem
+packages/contracts/src/*.js
+packages/contracts/src/*.d.ts
+packages/contracts/src/*.js.map

@@ -45,3 +45,29 @@ pnpm-debug.log*
 # Cursor
 .cursor/
 .agents/
+
+# AI conversation logs
+conversation.md
+**/conversation.md
+
+# Design specs (AI planning — not runtime source)
+design.md
+**/design.md
+
+# Project documentation (keep README.md / DEPLOY.md at repo root level)
+docs/
+frontend/docs/
+**/DEPLOY*.md
+
+# Generated Prisma client (regenerate via prisma generate)
+backend/apps/**/generated/
+backend/apps/**/src/generated/
+
+# TypeScript build artifacts committed by mistake
+backend/packages/contracts/src/*.js
+backend/packages/contracts/src/*.d.ts
+backend/packages/contracts/src/*.js.map
+
+# Local TLS certificates
+backend/certs/*.pem
+!backend/certs/README.md

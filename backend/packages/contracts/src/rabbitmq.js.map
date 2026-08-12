@@ -1,1 +1,0 @@
-{"version":3,"file":"rabbitmq.js","sourceRoot":"","sources":["rabbitmq.ts"],"names":[],"mappings":";;;AAAa,QAAA,aAAa,GAAG,eAAe,CAAC;AAEhC,QAAA,WAAW,GAAG;IACzB,eAAe,EAAE,iBAAiB;IAClC,YAAY,EAAE,cAAc;IAC5B,iBAAiB,EAAE,mBAAmB;CAC9B,CAAC;AAEE,QAAA,MAAM,GAAG;IACpB,YAAY,EAAE,yBAAyB;IACvC,SAAS,EAAE,sBAAsB;IACjC,gBAAgB,EAAE,uBAAuB;IACzC,aAAa,EAAE,oBAAoB;CAC3B,CAAC"}

@@ -2,10 +2,11 @@
 #
 # Environment "production" secrets:
 #   VPS_HOST, VPS_USER, VPS_SSH_KEY, GHCR_TOKEN (read:packages)
+#   AIVEN_CA_PEM — full contents of Aiven project CA (written to backend/certs/ca.pem on VPS)
 #   Optional: VPS_BACKEND_PATH (absolute), GHCR_USER
 #
-# VPS deploy: upsert IMAGE_TAG/GHCR_PREFIX into .env, pull, up --force-recreate,
-# smoke /health=200 and /rooms=401.
+# VPS deploy: write ca.pem from secret, upsert IMAGE_TAG/GHCR_PREFIX into .env,
+# pull, up --force-recreate, smoke /health=200 and /rooms=401.
 #
 # Local: IMAGE_TAG defaults to "local"; keep using compose --build.
 
@@ -215,6 +216,18 @@ jobs:
     environment: production
     timeout-minutes: 30
     steps:
+      - name: Prepare Aiven CA (base64 for SSH)
+        env:
+          AIVEN_CA_PEM: ${{ secrets.AIVEN_CA_PEM }}
+        run: |
+          if [ -z "$AIVEN_CA_PEM" ]; then
+            echo "::error::Missing secret AIVEN_CA_PEM (Environment production). Paste full ca.pem contents."
+            exit 1
+          fi
+          B64=$(printf '%s' "$AIVEN_CA_PEM" | base64 -w0)
+          echo "::add-mask::$B64"
+          echo "AIVEN_CA_PEM_B64=$B64" >> "$GITHUB_ENV"
+
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
         env:
@@ -223,6 +236,7 @@ jobs:
           GHCR_PREFIX: ${{ needs.detect.outputs.prefix }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
           GHCR_USER: ${{ secrets.GHCR_USER }}
+          AIVEN_CA_PEM_B64: ${{ env.AIVEN_CA_PEM_B64 }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -232,7 +246,7 @@ jobs:
           # which breaks multi-line bash (awk/if/while/functions). Use set -e instead.
           script_stop: false
           command_timeout: 25m
-          envs: BACKEND_DIR,IMAGE_TAG,GHCR_PREFIX,GHCR_TOKEN,GHCR_USER
+          envs: BACKEND_DIR,IMAGE_TAG,GHCR_PREFIX,GHCR_TOKEN,GHCR_USER,AIVEN_CA_PEM_B64
           script: |
             set -e
             FIRST=$(printf '%s' "$BACKEND_DIR" | head -c 1)
@@ -253,7 +267,7 @@ jobs:
             cd "$BACKEND_DIR"
             pwd
             test -f .env || { echo "Missing backend/.env on VPS"; exit 1; }
-            test -f certs/ca.pem || { echo "Missing backend/certs/ca.pem on VPS"; exit 1; }
+            test -n "$AIVEN_CA_PEM_B64" || { echo "Missing AIVEN_CA_PEM_B64 (from secret AIVEN_CA_PEM)"; exit 1; }
             test -n "$IMAGE_TAG" || { echo "IMAGE_TAG empty"; exit 1; }
             test -n "$GHCR_PREFIX" || { echo "GHCR_PREFIX empty"; exit 1; }
             GHCR_USER="${GHCR_USER:-khoitadev}"
@@ -267,6 +281,12 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             git clean -fd -e .env -e certs -e certs/ca.pem
+            echo "==> write certs/ca.pem from GitHub secret AIVEN_CA_PEM"
+            mkdir -p certs
+            umask 077
+            printf '%s' "$AIVEN_CA_PEM_B64" | base64 -d > certs/ca.pem
+            test -s certs/ca.pem || { echo "Failed to write certs/ca.pem"; exit 1; }
+            grep -q "BEGIN CERTIFICATE" certs/ca.pem || { echo "certs/ca.pem does not look like a PEM certificate"; exit 1; }
             export IMAGE_TAG
             export GHCR_PREFIX
             echo "==> persist IMAGE_TAG=$IMAGE_TAG GHCR_PREFIX=$GHCR_PREFIX into .env"

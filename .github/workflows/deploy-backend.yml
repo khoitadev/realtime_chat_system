@@ -283,9 +283,15 @@ jobs:
             git clean -fd -e .env -e certs -e certs/ca.pem
             echo "==> write certs/ca.pem from GitHub secret AIVEN_CA_PEM"
             mkdir -p certs
+            # VPS may have a mistaken directory named ca.pem (e.g. mkdir -p certs/ca.pem)
+            if [ -d certs/ca.pem ]; then
+              echo "removing directory certs/ca.pem so we can write the PEM file"
+              rm -rf certs/ca.pem
+            fi
+            rm -f certs/ca.pem
             umask 077
             printf '%s' "$AIVEN_CA_PEM_B64" | base64 -d > certs/ca.pem
-            test -s certs/ca.pem || { echo "Failed to write certs/ca.pem"; exit 1; }
+            test -f certs/ca.pem && test -s certs/ca.pem || { echo "Failed to write certs/ca.pem"; exit 1; }
             grep -q "BEGIN CERTIFICATE" certs/ca.pem || { echo "certs/ca.pem does not look like a PEM certificate"; exit 1; }
             export IMAGE_TAG
             export GHCR_PREFIX

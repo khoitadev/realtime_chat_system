@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("ANALYTICS_DATABASE_URL")
+}
+
+model MessageStat {
+  id        String   @id @default(uuid())
+  roomId    String   @map("room_id")
+  messageId String   @unique @map("message_id")
+  senderId  String   @map("sender_id")
+  createdAt DateTime @map("created_at")
+
+  @@index([roomId])
+  @@map("message_stats")
+}
+
+model ReadStat {
+  id        String   @id @default(uuid())
+  messageId String   @map("message_id")
+  userId    String   @map("user_id")
+  readAt    DateTime @map("read_at")
+
+  @@unique([messageId, userId])
+  @@map("read_stats")
+}
+
+model RoomDailyStat {
+  id           String   @id @default(uuid())
+  roomId       String   @map("room_id")
+  date         DateTime @db.Date
+  messageCount Int      @default(0) @map("message_count")
+
+  @@unique([roomId, date])
+  @@map("room_daily_stats")
+}

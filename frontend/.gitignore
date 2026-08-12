@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local-only docs / notes
+conversation.md
+design.md
+DEPLOY.md
+docs/

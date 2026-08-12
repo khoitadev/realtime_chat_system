@@ -10,3 +10,6 @@ coverage/
 .dev-pids
 logs/
 docs/
+conversation.md
+design.md
+DEPLOY.md

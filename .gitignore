@@ -45,3 +45,17 @@ pnpm-debug.log*
 # Cursor
 .cursor/
 .agents/
+
+# AI logs / design notes
+conversation.md
+**/conversation.md
+design.md
+**/design.md
+
+# Deployment docs kept local-only
+backend/DEPLOY.md
+frontend/DEPLOY.md
+
+# Optional project docs kept out of git
+docs/
+frontend/docs/

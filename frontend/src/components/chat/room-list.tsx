@@ -5,6 +5,7 @@ import { useRoomsStore } from "@/stores/rooms.store";
 import { RoomListItem } from "./room-list-item";
 import { CreateRoomDialog } from "./create-room-dialog";
 import { JoinRoomDialog } from "./join-room-dialog";
+import { MessageSearchDialog } from "./message-search-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface RoomListProps {
@@ -18,6 +19,7 @@ export function RoomList({ activeRoomId }: RoomListProps) {
     <div className="flex h-full min-h-0 flex-col gap-3 px-3 pb-3">
       <CreateRoomDialog />
       <JoinRoomDialog />
+      <MessageSearchDialog scope="joined" />
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-1">
           {rooms.length === 0 && (

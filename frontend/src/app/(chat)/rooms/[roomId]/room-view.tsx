@@ -74,7 +74,7 @@ export function RoomView({ roomId }: Readonly<RoomViewProps>) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <MessageSearchDialog roomId={roomId} />
+          <MessageSearchDialog scope="room" roomId={roomId} />
           <MembersSheet roomId={roomId} />
           {isRoomOwner && (
             <RenameRoomDialog roomId={roomId} currentName={room?.name} />

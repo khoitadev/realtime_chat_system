@@ -48,6 +48,14 @@ export async function searchRoomMessages(roomId: string, q: string, limit = 20) 
   return res.data;
 }
 
+/** Full-text search across all rooms the user has joined. */
+export async function searchJoinedMessages(q: string, limit = 20) {
+  const res = await apiClient.get<MessageSearchPage>("/api/chat/messages/search", {
+    params: { q, limit },
+  });
+  return res.data;
+}
+
 export async function sendMessageHttp(roomId: string, content: string) {
   const res = await apiClient.post<Message>(`/api/chat/rooms/${roomId}/messages`, { content });
   return res.data;
